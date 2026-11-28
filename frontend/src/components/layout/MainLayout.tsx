@@ -1,7 +1,10 @@
+import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { PageLoader } from '../ui/PageLoader';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
 
 export function MainLayout() {
   return (
@@ -9,7 +12,11 @@ export function MainLayout() {
       <Header />
 
       <main className="flex-1">
-        <Outlet />
+        <ErrorBoundary>
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       <Footer />

@@ -323,6 +323,7 @@ export class PaymentRepository {
   async reserveSimulation(
         paymentId: string,
         userId: string,
+        action: 'approve' | 'decline' | 'cancel',
     ) {
     return prisma.$transaction(
         async (transaction) => {
@@ -378,26 +379,29 @@ export class PaymentRepository {
                 );
             }
 
-            const ownedGames =
-                await transaction.libraryItem.count({
-                where: {
-                    userId,
+            if (action === 'approve') {
+              const ownedGames =
+                  await transaction.libraryItem.count({
+                      where: {
+                          userId,
 
-                    gameId: {
-                    in: payment.order.items.map(
-                        (item) => item.gameId,
-                    ),
-                    },
-                },
-                });
+                          gameId: {
+                              in: payment.order.items.map(
+                                  (item) => item.gameId,
+                              ),
+                          },
+                      },
+                  });
 
-            if (ownedGames > 0) {
-                throw new AppError(
-                'One or more games are already owned',
-                409,
-                'GAME_ALREADY_OWNED',
-                );
-            }
+              if (ownedGames > 0) {
+                  throw new AppError(
+                      'One or more games are already owned',
+                      409,
+                      'GAME_ALREADY_OWNED',
+                  );
+              }
+          }
+
 
             return transaction.payment.update({
                 where: {

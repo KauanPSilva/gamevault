@@ -31,7 +31,7 @@ const otherUserId = randomUUID();
 const categoryId = randomUUID();
 
 const gameIds = Array.from(
-  { length: 8 },
+  { length: 11 },
   () => randomUUID(),
 );
 
@@ -591,6 +591,131 @@ describe('Payment integration', () => {
 
     expect(createPaymentMock).toHaveBeenCalledTimes(1);
   });
+  it('should prevent approval when the game is already owned', async () => {
+      const gameId = gameIds[8]!;
+
+      const firstOrderId = await createOrder(gameId);
+      const secondOrderId = await createOrder(gameId);
+
+      const first = await createPayment(firstOrderId);
+      const second = await createPayment(secondOrderId);
+
+      expect(first.status).toBe(201);
+      expect(second.status).toBe(201);
+
+      const approved = await simulate(
+          first.body.payment.id,
+          'approve',
+      );
+
+      expect(approved.status).toBe(200);
+
+      const duplicate = await simulate(
+          second.body.payment.id,
+          'approve',
+      );
+
+      expect(duplicate.status).toBe(409);
+
+      expect(duplicate.body.error.code).toBe(
+          'GAME_ALREADY_OWNED',
+      );
+
+      expect(approvePaymentMock).toHaveBeenCalledTimes(1);
+
+      const persisted = await prisma.payment.findUnique({
+          where: {
+              id: second.body.payment.id,
+          },
+      });
+
+      expect(persisted?.status).toBe('PENDING');
+
+      expect(
+          await prisma.libraryItem.count({
+              where: { userId, gameId },
+          }),
+      ).toBe(1);
+  });
+
+  it.each([
+      {
+          action: 'cancel' as const,
+          expectedStatus: 'CANCELLED',
+          gameIndex: 9,
+      },
+      {
+          action: 'decline' as const,
+          expectedStatus: 'FAILED',
+          gameIndex: 10,
+      },
+  ])(
+      'should allow $action when the game is already owned',
+      async ({ action, expectedStatus, gameIndex }) => {
+          const gameId = gameIds[gameIndex]!;
+
+          const firstOrderId = await createOrder(gameId);
+          const secondOrderId = await createOrder(gameId);
+
+          const first = await createPayment(firstOrderId);
+          const second = await createPayment(secondOrderId);
+
+          expect(first.status).toBe(201);
+          expect(second.status).toBe(201);
+
+          const approved = await simulate(
+              first.body.payment.id,
+              'approve',
+          );
+
+          expect(approved.status).toBe(200);
+
+          const response = await simulate(
+              second.body.payment.id,
+              action,
+          );
+
+          expect(
+              response.status,
+              JSON.stringify(response.body),
+          ).toBe(200);
+
+          expect(response.body.payment.status).toBe(
+              expectedStatus,
+          );
+
+          const order = await prisma.order.findUnique({
+              where: { id: secondOrderId },
+          });
+
+          expect(order?.status).toBe(expectedStatus);
+
+          const persisted = await prisma.payment.findUnique({
+              where: {
+                  id: second.body.payment.id,
+              },
+          });
+
+          expect(persisted?.status).toBe(expectedStatus);
+
+          expect(persisted?.paidAt).toBeNull();
+
+          const actionMock =
+              action === 'cancel'
+                  ? cancelPaymentMock
+                  : declinePaymentMock;
+
+          expect(actionMock).toHaveBeenCalledTimes(1);
+
+          expect(approvePaymentMock).toHaveBeenCalledTimes(1);
+
+          expect(
+              await prisma.libraryItem.count({
+                  where: { userId, gameId },
+              }),
+          ).toBe(1);
+      },
+  );
   it('should prevent concurrent duplicate payments', async () => {
     const orderId = await createOrder(gameIds[0]!);
 

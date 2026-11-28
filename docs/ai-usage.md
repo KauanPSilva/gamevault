@@ -428,3 +428,143 @@ O desenvolvedor implementou e revisou as alterações sugeridas, executou os tes
 - O indicador de integração implementada não representa a disponibilidade do provedor em tempo real.
 - O fluxo completo de logout e alternância entre contas foi validado manualmente, enquanto as regras de redirecionamento possuem cobertura automatizada.
 - Os testes de integração ainda utilizam o banco de dados local de desenvolvimento. O isolamento em um banco exclusivo para testes está previsto para o Sprint 8.
+
+
+## Sprint 8 — Infraestrutura, documentação e segurança
+
+### Ferramenta utilizada
+
+- ChatGPT (OpenAI).
+
+### Objetivos do uso de IA
+
+- Melhorar a experiência de instalação e execução.
+- Padronizar os ambientes de desenvolvimento e testes.
+- Automatizar verificações de qualidade.
+- Documentar os contratos da API.
+- Otimizar o carregamento do frontend.
+- Revisar a segurança e a consistência financeira.
+- Elaborar a documentação técnica do projeto.
+
+### Infraestrutura auxiliada por IA
+
+- Implementação de Dockerfiles multi-stage.
+- Configuração de containers sem privilégios de root.
+- Configuração do Nginx como servidor do frontend
+  e proxy reverso da API.
+- Orquestração dos serviços utilizando Docker Compose.
+- Automatização das migrations e seeds.
+- Configuração de health checks.
+- Criação de um ambiente PostgreSQL exclusivo
+  para testes de integração.
+- Implementação de um script de execução e limpeza
+  do ambiente temporário de testes.
+- Configuração do workflow de integração contínua
+  utilizando GitHub Actions.
+
+### Documentação auxiliada por IA
+
+- Estruturação da documentação OpenAPI 3.1.
+- Documentação de 18 operações HTTP.
+- Configuração da interface Swagger.
+- Reutilização de schemas Zod na documentação.
+- Documentação da autenticação e das respostas de erro.
+- Elaboração do README principal.
+- Elaboração de diagramas de arquitetura e pagamento.
+- Documentação das decisões técnicas e limitações.
+
+### Otimização do frontend
+
+- Implementação de carregamento sob demanda das páginas.
+- Divisão do bundle utilizando lazy loading.
+- Implementação de Suspense.
+- Criação de um componente de carregamento de páginas.
+- Implementação de Error Boundary.
+- Desenvolvimento de seis testes automatizados
+  para o tratamento de falhas de renderização.
+
+### Revisão de segurança
+
+- Auditoria das dependências do backend e frontend.
+- Análise de uma vulnerabilidade transitiva relacionada
+  à dependência effect utilizada pelo Prisma.
+- Aplicação de um override temporário para uma versão
+  corrigida da dependência.
+- Verificação dos arquivos ignorados pelo Git.
+- Revisão dos headers HTTP.
+- Configuração de Content Security Policy.
+- Configuração de Permissions Policy.
+- Remoção de headers duplicados entre Nginx e Helmet.
+- Revisão das regras de propriedade de pagamentos.
+- Revisão do controle de idempotência.
+- Revisão das transações e transições de status.
+- Correção da regra que impedia o cancelamento ou a
+  recusa de pagamentos de jogos adquiridos em outro pedido.
+- Implementação de três testes de regressão financeira.
+
+### Revisão e validação humana
+
+O desenvolvedor participou das decisões técnicas,
+implementou as alterações sugeridas e executou
+as validações no ambiente local.
+
+As atividades de validação incluíram:
+
+- Construção e inicialização dos containers Docker.
+- Verificação da execução das migrations e seeds.
+- Consulta dos health checks.
+- Verificação da comunicação entre frontend e backend.
+- Acesso à documentação Swagger.
+- Validação da navegação após a divisão do bundle.
+- Execução dos testes com banco de dados isolado.
+- Verificação da remoção do ambiente temporário.
+- Execução de auditorias npm.
+- Verificação dos headers HTTP utilizando curl.
+- Execução dos testes de regressão financeira.
+- Diagnóstico e correção de falhas identificadas
+  pelos novos testes automatizados.
+
+### Resultados da validação
+
+| Indicador | Resultado |
+|---|---|
+| Testes do backend | 397 aprovados |
+| Arquivos de testes do backend | 22 |
+| Testes do frontend | 354 aprovados |
+| Arquivos de testes do frontend | 27 |
+| Total de testes | 751 aprovados |
+| Chunk principal antes da otimização | 594,41 KB |
+| Chunk principal após as alterações | 481,43 KB |
+| Redução do chunk principal | 19,01% |
+| Vulnerabilidades detectadas na última auditoria npm | 0 |
+| Operações HTTP documentadas | 18 |
+
+A redução apresentada corresponde ao chunk principal
+do frontend, não necessariamente ao tamanho total dos
+recursos transferidos durante a navegação.
+
+### Decisões técnicas
+
+- Separação entre os bancos de desenvolvimento e testes.
+- Execução sequencial dos arquivos de testes do backend.
+- Utilização de mocks para chamadas externas nos testes.
+- Comunicação entre frontend e backend por proxy reverso.
+- Preservação dos headers específicos da documentação Swagger.
+- Carregamento sob demanda das páginas secundárias.
+- Manutenção do PostgreSQL como fonte de verdade
+  para as transações simuladas.
+- Restrição da verificação de jogos adquiridos à
+  aprovação durante a simulação de pagamentos.
+- Documentação explícita das limitações do sandbox.
+
+### Limitações e validações pendentes
+
+- O override da dependência effect deverá ser reavaliado
+  após a disponibilização de uma correção upstream.
+- A reconciliação automática de pagamentos não foi
+  implementada.
+- A configuração Docker destina-se à demonstração local.
+- A execução remota do workflow GitHub Actions deverá
+  ser confirmada após a abertura do pull request.
+- A compatibilidade visual da política CSP deverá ser
+  confirmada na validação final pelo navegador.
