@@ -24,6 +24,11 @@ de jogos digitais.
 - Simulação de pagamentos via PIX.
 - Biblioteca de jogos adquiridos.
 - Gerenciamento administrativo de gateways.
+- Gerenciamento administrativo do catálogo de jogos.
+- Controle de estoque e disponibilidade.
+- Reserva transacional de estoque durante pagamentos.
+- Upload e processamento de capas e banners.
+- Desativação e reativação de jogos.
 
 ## Ambiente de pagamentos
 
@@ -36,6 +41,36 @@ Todos os valores monetários retornados pela API
 são representados em centavos de real (BRL).
 
 Exemplo: 14990 representa R$ 149,90.
+
+## Controle de estoque
+
+O estoque disponível corresponde ao estoque total
+menos as unidades reservadas.
+
+Estados de disponibilidade:
+
+- available: mais de 5 unidades disponíveis.
+- low: entre 1 e 5 unidades disponíveis.
+- out: nenhuma unidade disponível.
+
+A criação de um pagamento reserva as unidades.
+A aprovação consome a reserva.
+A recusa ou o cancelamento libera a reserva.
+
+Em caso de resultado incerto na comunicação com
+o gateway, a reserva é preservada por segurança.
+
+Não há expiração automática de reservas ou
+reconciliação automática de pagamentos nesta versão.
+
+## Administração
+
+Os endpoints administrativos exigem autenticação
+e a função ADMIN.
+
+As imagens enviadas são processadas e convertidas
+para WebP, com armazenamento persistente por volume
+Docker quando executado via Docker Compose.
 
 ## Autenticação
 
@@ -92,7 +127,8 @@ e informe-o através do botão Authorize.
     },
     {
       name: 'Admin',
-      description: 'Operações administrativas',
+      description:
+        'Gerenciamento de gateways, jogos, estoque e imagens',
     },
   ],
 

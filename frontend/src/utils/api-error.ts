@@ -3,6 +3,48 @@ import { isAxiosError } from 'axios';
 import type { ApiErrorResponse } from '../types/api';
 
 const errorMessages: Record<string, string> = {
+    INSUFFICIENT_STOCK:
+    'Um ou mais jogos estão sem estoque disponível.',
+
+  STOCK_BELOW_RESERVED:
+    'O estoque não pode ser menor que a quantidade reservada.',
+
+  INVENTORY_CONFLICT:
+    'O estoque foi alterado por outra operação. Atualize e tente novamente.',
+
+  GAME_SLUG_CONFLICT:
+    'Já existe um jogo cadastrado com este título.',
+
+  GAME_NOT_FOUND:
+    'O jogo informado não foi encontrado.',
+
+  INVALID_GAME_SLUG:
+    'Não foi possível gerar um identificador para este título.',
+
+  CATEGORY_NOT_FOUND:
+    'A categoria selecionada não existe.',
+
+  INVALID_CATEGORY:
+    'A categoria selecionada é inválida.',
+
+  INVALID_IMAGE_FORMAT:
+    'Selecione uma imagem JPEG, PNG ou WebP válida e sem animação.',
+
+  INVALID_IMAGE_CONTENT:
+    'O conteúdo da imagem é inválido ou excede a resolução permitida.',
+
+  IMAGE_TOO_LARGE:
+    'A imagem deve possuir no máximo 5 MB.',
+
+  IMAGE_REQUIRED:
+    'Selecione uma imagem para continuar.',
+
+  INVALID_IMAGE_UPLOAD:
+    'Não foi possível enviar a imagem.',
+
+  UPLOAD_RATE_LIMIT:
+    'Limite de uploads atingido. Aguarde um minuto.',
+
   INVALID_CREDENTIALS:
     'E-mail ou senha incorretos.',
 
@@ -17,7 +59,7 @@ const errorMessages: Record<string, string> = {
 
   INTERNAL_ERROR:
     'Ocorreu um erro interno. Tente novamente.',
-  
+
   GAME_ALREADY_OWNED:
     'Você já possui um ou mais jogos deste pedido na sua biblioteca.',
 

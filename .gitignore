@@ -165,3 +165,5 @@ Thumbs.db
 
 # Local database data
 postgres-data/
+
+/uploads-test/

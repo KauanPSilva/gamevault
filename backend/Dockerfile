@@ -81,6 +81,10 @@ COPY --from=build --chown=node:node \
 COPY --from=build --chown=node:node \
     /app/package.json ./package.json
 
+# Prepare persistent image storage for the non-root user.
+RUN mkdir -p /app/uploads/games \
+    && chown -R node:node /app/uploads
+
 USER node
 
 EXPOSE 3000

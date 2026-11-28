@@ -5,7 +5,7 @@
 ![React](https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-751%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-923%20passed-brightgreen)
 ![Environment](https://img.shields.io/badge/environment-sandbox-orange)
 
 ## Sobre o projeto
@@ -34,6 +34,7 @@ negócio às particularidades de uma API externa.
 - [Tecnologias](#tecnologias)
 - [Arquitetura](#arquitetura)
 - [Fluxo de pagamento](#fluxo-de-pagamento)
+- [Controle de estoque](#controle-de-estoque)
 - [Integração com gateways](#integração-com-gateways)
 - [Executando com Docker](#executando-com-docker)
 - [Execução local](#execução-local)
@@ -57,6 +58,7 @@ negócio às particularidades de uma API externa.
 - Ordenação e paginação.
 - Páginas individuais de produtos.
 - Temas dinâmicos baseados na identidade visual dos jogos.
+- Indicadores de disponibilidade, estoque baixo e jogos esgotados.
 - Interface responsiva.
 - Estados de carregamento, erro e ausência de resultados.
 
@@ -73,6 +75,8 @@ negócio às particularidades de uma API externa.
 ### Carrinho e checkout
 
 - Carrinho persistente no navegador.
+- Revalidação de disponibilidade antes do checkout.
+- Reserva transacional de estoque durante a criação do pagamento.
 - Criação de pedidos.
 - Validação de preços no backend.
 - Seleção de gateways disponíveis.
@@ -100,6 +104,11 @@ negócio às particularidades de uma API externa.
 - Ativação e desativação de gateways.
 - Identificação de adaptadores implementados.
 - Atualização da disponibilidade de gateways no checkout.
+- Cadastro, edição, desativação e reativação de jogos.
+- Busca, filtros e paginação do catálogo administrativo.
+- Controle de estoque total, reservado e disponível.
+- Upload de capas e banners com pré-visualização.
+- Personalização da cor de destaque dos jogos.
 
 ## Tecnologias
 
@@ -117,6 +126,8 @@ negócio às particularidades de uma API externa.
 | JSON Web Token | Autenticação |
 | Helmet | Headers de segurança |
 | Express Rate Limit | Limitação de requisições |
+| Multer | Recebimento de imagens multipart |
+| Sharp | Validação, redimensionamento e conversão de imagens |
 | Swagger / OpenAPI | Documentação da API |
 | Vitest | Testes automatizados |
 | Supertest | Testes de integração HTTP |
@@ -165,6 +176,8 @@ flowchart TD
     SVC --> REPO[Repositories]
     REPO --> ORM[Prisma ORM]
     ORM --> DB[(PostgreSQL)]
+    SVC --> IMG[Processamento de imagens - Sharp]
+    IMG --> VOL[(Volume de imagens)]
 
     SVC --> REG[Gateway Registry]
     REG --> ADAPTER[Juntos Se Faz Adapter]
@@ -239,7 +252,7 @@ sequenceDiagram
     A-->>F: Retorna pedido
 
     F->>A: Solicita pagamento com chave de idempotência
-    A->>D: Reserva pagamento
+    A->>D: Reserva pagamento e estoque atomicamente
     A->>G: Cria pagamento PIX simulado
     G-->>A: Retorna identificador e código PIX
     A->>D: Persiste dados do pagamento
@@ -251,7 +264,7 @@ sequenceDiagram
     A->>G: Solicita aprovação
     G-->>A: Confirma aprovação simulada
 
-    A->>D: Atualiza pagamento, pedido e biblioteca
+    A->>D: Consome reserva e atualiza pagamento, pedido e biblioteca
     A-->>F: Retorna confirmação
     F-->>U: Exibe compra concluída
 ```
@@ -264,13 +277,47 @@ O backend consulta os preços diretamente no banco de dados,
 sem utilizar valores fornecidos pelo navegador como fonte
 oficial do pedido.
 
-A aprovação de um pagamento atualiza seu status, o pedido
-e a biblioteca do usuário dentro de uma única transação
-PostgreSQL.
+A aprovação de um pagamento atualiza seu status, o pedido,
+o estoque e a biblioteca do usuário dentro de uma única
+transação PostgreSQL.
 
 Transações serializáveis, restrições de unicidade e chaves
 de idempotência são utilizadas para reduzir condições de
 corrida e impedir duplicações.
+
+## Controle de estoque
+
+Cada jogo possui estoque total (`stock`) e estoque reservado
+(`reservedStock`). O estoque disponível é calculado por
+`stock - reservedStock`.
+
+| Estado | Unidades disponíveis |
+|---|---:|
+| `available` | Mais de 5 |
+| `low` | 1 a 5 |
+| `out` | 0 |
+
+O catálogo inicial contém 50 unidades demonstrativas por jogo.
+O seed preserva alterações administrativas nos jogos existentes.
+
+### Ciclo de vida das reservas
+
+- A criação do pedido verifica a disponibilidade, mas não reserva unidades.
+- A criação do pagamento reserva uma unidade por jogo antes da chamada externa.
+- A aprovação consome a reserva, reduzindo o estoque total e o reservado.
+- A recusa, o cancelamento ou uma falha definitiva na criação liberam a reserva.
+- Resultados externos incertos preservam a reserva por segurança.
+- Repetições idempotentes não criam reservas duplicadas.
+
+As reservas são persistidas em `StockReservation`, com estados
+`RESERVED`, `CONSUMED` e `RELEASED`. Atualizações condicionais,
+transações serializáveis e restrições no PostgreSQL protegem
+contra vendas concorrentes acima da disponibilidade e contadores inválidos.
+
+O catálogo público expõe apenas `availableStock` e `stockStatus`.
+Os contadores internos ficam disponíveis na API administrativa.
+O carrinho revalida a disponibilidade, mas a decisão definitiva
+sobre a reserva permanece no backend.
 
 ## Integração com gateways
 
@@ -419,7 +466,11 @@ docker compose down
 ```
 
 > O comando `docker compose down -v` remove os volumes,
-> incluindo os dados persistidos no PostgreSQL.
+> incluindo os dados persistidos no PostgreSQL e as imagens enviadas.
+
+Os volumes `postgres_data` e `game_uploads` armazenam, respectivamente,
+os dados do banco e as imagens enviadas pelo painel administrativo.
+O volume de imagens é montado em `/app/uploads` no backend.
 
 ## Execução local
 
@@ -572,12 +623,48 @@ para usuários com o perfil ADMIN.
 Não existem credenciais administrativas padrão incluídas
 no repositório.
 
+### Gerenciamento de gateways
+
+A aba **Gateways** permite consultar, ativar e desativar
+os provedores implementados.
+
+### Gerenciamento de jogos
+
+Na aba **Jogos**, o administrador pode:
+
+1. Cadastrar jogos com título, descrição, preço, categoria,
+   desenvolvedora, publicadora e data de lançamento.
+2. Enviar capa e banner e escolher a cor de destaque.
+3. Definir estoque inicial, visibilidade e destaque no catálogo.
+4. Editar informações, consultar e atualizar o estoque.
+5. Desativar ou reativar jogos sem excluir o histórico de compras.
+
+O slug é gerado no cadastro e permanece imutável. O estoque
+não pode ser reduzido abaixo da quantidade reservada.
+
+### Upload de imagens
+
+- Formatos aceitos: JPEG, PNG e WebP.
+- Tamanho máximo: 5 MiB por arquivo.
+- Limite de entrada: 25 milhões de pixels.
+- Capas: até 600 × 900 pixels.
+- Banners: até 1920 × 1080 pixels.
+- Conversão para WebP, preservando proporções e sem ampliar imagens menores.
+- Nomes gerados por UUID e armazenamento local em `backend/uploads/games`
+  na execução local ou em volume persistente no Docker.
+
+O endpoint de upload retorna um caminho `/uploads/games/...`,
+utilizado no cadastro ou na edição do jogo. As imagens são públicas,
+mas o envio exige perfil ADMIN.
+
 ## Documentação da API
 
 A API possui documentação interativa utilizando Swagger
 e OpenAPI 3.1.
 
-São documentadas 18 operações HTTP.
+São documentadas 25 operações HTTP, distribuídas em 21 rotas,
+com 39 schemas e nenhuma referência de schema ausente na
+verificação estrutural realizada durante o desenvolvimento.
 
 ### Principais endpoints
 
@@ -601,6 +688,18 @@ São documentadas 18 operações HTTP.
 | GET | `/library` | Autenticado |
 | GET | `/admin/payment-gateways` | Administrador |
 | PATCH | `/admin/payment-gateways/:id` | Administrador |
+| GET | `/admin/games` | Administrador |
+| POST | `/admin/games` | Administrador |
+| GET | `/admin/games/:id` | Administrador |
+| PATCH | `/admin/games/:id` | Administrador |
+| DELETE | `/admin/games/:id` | Administrador |
+| PATCH | `/admin/games/:id/stock` | Administrador |
+| POST | `/admin/images/:type` | Administrador |
+
+O upload utiliza `multipart/form-data`, com o campo `image` e
+`:type` igual a `cover` ou `banner`. Os demais endpoints de
+escrita utilizam JSON. As imagens processadas são servidas
+publicamente em `/uploads/games/`.
 
 ### Autenticação
 
@@ -633,9 +732,9 @@ componentes e regressão.
 
 | Suíte | Arquivos | Testes aprovados |
 |---|---:|---:|
-| Backend | 22 | 397 |
-| Frontend | 27 | 354 |
-| Total | 49 | 751 |
+| Backend | 24 | 444 |
+| Frontend | 33 | 479 |
+| Total | 57 | 923 |
 
 ### Backend
 
@@ -697,6 +796,12 @@ npm run build
 - Liberação de jogos.
 - Biblioteca e histórico.
 - Administração de gateways.
+- Cadastro, edição e desativação de jogos.
+- Validação e processamento de imagens.
+- Reserva, consumo e liberação de estoque.
+- Concorrência pela última unidade e rollback de reservas.
+- Formulários administrativos e atualização de estoque.
+- Revalidação de disponibilidade no carrinho.
 - Formulários e componentes React.
 - Recuperação visual de falhas de renderização.
 
@@ -758,8 +863,18 @@ As principais medidas implementadas incluem:
 - Transações serializáveis.
 - Validação das respostas do gateway.
 - Controle das transições de status.
-- Atualização atômica de pedidos, pagamentos e biblioteca.
+- Atualização atômica de pedidos, pagamentos, estoque e biblioteca.
+- Restrições de integridade dos contadores de estoque.
 - Restrição das operações ao ambiente sandbox.
+
+### Segurança de uploads
+
+- Autenticação e autorização administrativa.
+- Rate limiting específico para uploads.
+- Limites de tamanho e quantidade de pixels.
+- Validação do conteúdo e rejeição de imagens animadas.
+- Conversão para WebP e nomes de arquivos gerados pelo backend.
+- Restrição dos caminhos de imagens aceitos no catálogo.
 
 ### Infraestrutura
 
@@ -798,6 +913,16 @@ e não como uma plataforma financeira pronta para produção.
 - Falhas externas com resultado incerto podem manter
   pagamentos em PROCESSING.
 - Não existe reconciliação automática de pagamentos.
+- Reservas de pagamentos abandonados ou com resultado incerto
+  não possuem expiração automática; podem manter estoque indisponível.
+- Imagens enviadas e não utilizadas ou substituídas não possuem
+  limpeza automática de arquivos órfãos.
+- Os caminhos de imagens são validados, mas a existência física
+  do arquivo não é verificada no cadastro ou na edição.
+- O filtro administrativo por disponibilidade utiliza IDs intermediários,
+  abordagem adequada ao catálogo demonstrativo, mas que requer revisão
+  para catálogos de grande escala.
+- O armazenamento de imagens é local; não há armazenamento distribuído.
 - Não foram implementados webhooks de confirmação.
 - Não existe atomicidade distribuída entre o gateway
   externo e o PostgreSQL.

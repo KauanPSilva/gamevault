@@ -31,6 +31,8 @@ const gameSelect = {
   publisher: true,
   releaseDate: true,
   createdAt: true,
+  stock: true,
+  reservedStock: true,
   category: {
     select: {
       id: true,
@@ -39,6 +41,10 @@ const gameSelect = {
     },
   },
 } satisfies Prisma.GameSelect;
+
+export type GameRecord = Prisma.GameGetPayload<{
+  select: typeof gameSelect;
+}>;
 
 const sortOptions: Record<
   GameSort,

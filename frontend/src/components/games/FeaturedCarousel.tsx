@@ -10,7 +10,7 @@ import {
 import { Link } from 'react-router-dom';
 
 import { GameImage } from './GameImage';
-
+import { StockBadge } from './StockBadge';
 import { useGameAccent } from '../../hooks/useGameAccent';
 import { formatCurrency } from '../../utils/currency';
 
@@ -119,6 +119,12 @@ export function FeaturedCarousel({
           <p className="mt-4 text-sm text-slate-400">
             {activeGame.developer}
           </p>
+
+          <StockBadge
+            availableStock={activeGame.availableStock}
+            stockStatus={activeGame.stockStatus}
+            className="mt-5"
+          />
 
           <div className="mt-8 flex flex-wrap items-center gap-5">
             <span className="text-3xl font-bold text-white">

@@ -22,6 +22,8 @@ const mockGame = {
   isFeatured: true,
   developer: 'Rockstar Games',
   publisher: 'Rockstar Games',
+  stock: 50,
+  reservedStock: 3,
   releaseDate: null,
   createdAt: new Date('2026-11-27'),
   category: {
@@ -29,6 +31,18 @@ const mockGame = {
     name: 'Ação',
     slug: 'action',
   },
+};
+
+const expectedPublicGame = {
+  ...Object.fromEntries(
+    Object.entries(mockGame).filter(
+      ([key]) =>
+        key !== 'stock' &&
+        key !== 'reservedStock',
+    ),
+  ),
+  availableStock: 47,
+  stockStatus: 'available',
 };
 
 const defaultInput: ListGamesInput = {
@@ -58,7 +72,7 @@ describe('GameService', () => {
 
       const result = await service.listGames(defaultInput);
 
-      expect(result.games).toEqual([mockGame]);
+      expect(result.games).toEqual([expectedPublicGame]);
 
       expect(result.pagination).toEqual({
         page: 1,
@@ -153,6 +167,135 @@ describe('GameService', () => {
       ).rejects.toThrow('Database unavailable');
     });
   });
+  describe('stock availability', () => {
+  it.each([
+    {
+      stock: 50,
+      reservedStock: 3,
+      availableStock: 47,
+      stockStatus: 'available',
+    },
+    {
+      stock: 10,
+      reservedStock: 4,
+      availableStock: 6,
+      stockStatus: 'available',
+    },
+    {
+      stock: 10,
+      reservedStock: 5,
+      availableStock: 5,
+      stockStatus: 'low',
+    },
+    {
+      stock: 10,
+      reservedStock: 9,
+      availableStock: 1,
+      stockStatus: 'low',
+    },
+    {
+      stock: 10,
+      reservedStock: 10,
+      availableStock: 0,
+      stockStatus: 'out',
+    },
+    {
+      stock: 0,
+      reservedStock: 0,
+      availableStock: 0,
+      stockStatus: 'out',
+    },
+  ])(
+    'should return $stockStatus when $availableStock units are available',
+    async ({
+      stock,
+      reservedStock,
+      availableStock,
+      stockStatus,
+    }) => {
+      repository.findBySlug.mockResolvedValue({
+        ...mockGame,
+        stock,
+        reservedStock,
+      });
+
+      const result = await service.getGameBySlug(
+        mockGame.slug,
+      );
+
+      expect(result.availableStock).toBe(
+        availableStock,
+      );
+
+      expect(result.stockStatus).toBe(stockStatus);
+
+      expect(result).not.toHaveProperty('stock');
+
+      expect(result).not.toHaveProperty(
+        'reservedStock',
+      );
+    },
+  );
+
+  it('should serialize stock availability for every game in the catalog', async () => {
+    repository.findAll.mockResolvedValue({
+      games: [
+        {
+          ...mockGame,
+          stock: 50,
+          reservedStock: 3,
+        },
+        {
+          ...mockGame,
+          id: 'game-002',
+          slug: 'second-game',
+          stock: 10,
+          reservedStock: 7,
+        },
+        {
+          ...mockGame,
+          id: 'game-003',
+          slug: 'third-game',
+          stock: 5,
+          reservedStock: 5,
+        },
+      ],
+      total: 3,
+    });
+
+    const result = await service.listGames(
+      defaultInput,
+    );
+
+    expect(
+      result.games.map((game) => ({
+        availableStock: game.availableStock,
+        stockStatus: game.stockStatus,
+      })),
+    ).toEqual([
+      {
+        availableStock: 47,
+        stockStatus: 'available',
+      },
+      {
+        availableStock: 3,
+        stockStatus: 'low',
+      },
+      {
+        availableStock: 0,
+        stockStatus: 'out',
+      },
+    ]);
+
+    for (const game of result.games) {
+      expect(game).not.toHaveProperty('stock');
+
+      expect(game).not.toHaveProperty(
+        'reservedStock',
+      );
+    }
+  });
+});
 
   describe('getGameBySlug', () => {
     it('should return a game by its slug', async () => {
@@ -162,7 +305,7 @@ describe('GameService', () => {
         'grand-theft-auto-vi',
       );
 
-      expect(result).toEqual(mockGame);
+      expect(result).toEqual(expectedPublicGame);
 
       expect(repository.findBySlug).toHaveBeenCalledWith(
         'grand-theft-auto-vi',

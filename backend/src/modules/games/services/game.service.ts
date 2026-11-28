@@ -1,5 +1,10 @@
 import { AppError } from '../../../errors/app.error.js';
-import { GameRepository } from '../repositories/game.repository.js';
+
+import {
+  GameRepository,
+  type GameRecord,
+} from '../repositories/game.repository.js';
+
 import type { ListGamesInput } from '../schemas/list-games.schema.js';
 
 export class GameService {
@@ -14,7 +19,9 @@ export class GameService {
     const totalPages = Math.ceil(total / input.limit);
 
     return {
-      games,
+      games: games.map((game) =>
+        this.serializeGame(game),
+      ),
       pagination: {
         page: input.page,
         limit: input.limit,
@@ -37,6 +44,29 @@ export class GameService {
       );
     }
 
-    return game;
+    return this.serializeGame(game);
+  }
+
+  private serializeGame(game: GameRecord) {
+    const {
+      stock,
+      reservedStock,
+      ...publicGame
+    } = game;
+
+    const availableStock = stock - reservedStock;
+
+    const stockStatus =
+      availableStock === 0
+        ? 'out'
+        : availableStock <= 5
+          ? 'low'
+          : 'available';
+
+    return {
+      ...publicGame,
+      availableStock,
+      stockStatus,
+    };
   }
 }

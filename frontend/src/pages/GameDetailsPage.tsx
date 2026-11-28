@@ -20,6 +20,9 @@ import { isAxiosError } from 'axios';
 
 import { AddToCartButton } from '../features/cart/components/AddToCartButton';
 
+import { StockBadge } from '../components/games/StockBadge';
+
+
 export function GameDetailsPage() {
   const { slug } = useParams<{ slug: string }>();
 
@@ -220,6 +223,11 @@ export function GameDetailsPage() {
                 {formatCurrency(game.price)}
               </p>
             </div>
+
+            <StockBadge
+              availableStock={game.availableStock}
+              stockStatus={game.stockStatus}
+            />
 
             <AddToCartButton game={game} />
 

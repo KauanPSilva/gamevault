@@ -31,7 +31,7 @@ const otherUserId = randomUUID();
 const categoryId = randomUUID();
 
 const gameIds = Array.from(
-  { length: 11 },
+  { length: 22 },
   () => randomUUID(),
 );
 
@@ -115,6 +115,24 @@ async function simulate(
     .post(`/payments/${paymentId}/simulate`)
     .set('Authorization', `Bearer ${token}`)
     .send({ action });
+}
+
+async function getInventory(gameId: string) {
+  const game = await prisma.game.findUniqueOrThrow({
+    where: {
+      id: gameId,
+    },
+
+    select: {
+      stock: true,
+      reservedStock: true,
+    },
+  });
+
+  return {
+    ...game,
+    available: game.stock - game.reservedStock,
+  };
 }
 
 beforeAll(async () => {
@@ -229,6 +247,16 @@ afterAll(async () => {
       },
     }),
 
+    prisma.stockReservation.deleteMany({
+      where: {
+        payment: {
+          order: {
+            userId: { in: users },
+          },
+        },
+      },
+    }),
+
     prisma.payment.deleteMany({
       where: {
         order: {
@@ -274,6 +302,462 @@ afterAll(async () => {
 });
 
 describe('Payment integration', () => {
+    it('should release stock after a definitive gateway failure', async () => {
+    const gameId = gameIds[16]!;
+
+    const orderId = await createOrder(gameId);
+
+    createPaymentMock.mockRejectedValueOnce(
+      new GatewayError(
+        'Gateway is not configured',
+        503,
+        'GATEWAY_NOT_CONFIGURED',
+      ),
+    );
+
+    const response = await createPayment(orderId);
+
+    expect(response.status).toBe(503);
+
+    expect(await getInventory(gameId)).toEqual({
+      stock: 50,
+      reservedStock: 0,
+      available: 50,
+    });
+
+    const payment =
+      await prisma.payment.findFirstOrThrow({
+        where: { orderId },
+      });
+
+    expect(payment.status).toBe('FAILED');
+
+    const reservation =
+      await prisma.stockReservation.findFirst({
+        where: {
+          paymentId: payment.id,
+          gameId,
+        },
+      });
+
+    expect(reservation?.status).toBe('RELEASED');
+  });
+    it('should preserve reserved stock after a gateway timeout', async () => {
+    const gameId = gameIds[17]!;
+
+    const orderId = await createOrder(gameId);
+
+    createPaymentMock.mockRejectedValueOnce(
+      new GatewayError(
+        'Gateway request timed out',
+        504,
+        'GATEWAY_TIMEOUT',
+      ),
+    );
+
+    const response = await createPayment(orderId);
+
+    expect(response.status).toBe(504);
+
+    expect(await getInventory(gameId)).toEqual({
+      stock: 50,
+      reservedStock: 1,
+      available: 49,
+    });
+
+    const payment =
+      await prisma.payment.findFirstOrThrow({
+        where: { orderId },
+      });
+
+    expect(payment.status).toBe('PROCESSING');
+
+    const reservation =
+      await prisma.stockReservation.findFirst({
+        where: {
+          paymentId: payment.id,
+          gameId,
+        },
+      });
+
+    expect(reservation?.status).toBe('RESERVED');
+  });
+    it('should not duplicate stock reservations on idempotent requests', async () => {
+    const gameId = gameIds[18]!;
+
+    const orderId = await createOrder(gameId);
+
+    const input = paymentInput();
+
+    const firstResponse =
+      await createPayment(orderId, input);
+
+    const secondResponse =
+      await createPayment(orderId, input);
+
+    expect(firstResponse.status).toBe(201);
+    expect(secondResponse.status).toBe(200);
+
+    expect(secondResponse.body.payment.id).toBe(
+      firstResponse.body.payment.id,
+    );
+
+    expect(await getInventory(gameId)).toEqual({
+      stock: 50,
+      reservedStock: 1,
+      available: 49,
+    });
+
+    const reservations =
+      await prisma.stockReservation.count({
+        where: {
+          gameId,
+        },
+      });
+
+    expect(reservations).toBe(1);
+
+    expect(createPaymentMock).toHaveBeenCalledTimes(1);
+  });
+    it('should prevent overselling the last available unit', async () => {
+    const gameId = gameIds[19]!;
+
+    await prisma.game.update({
+      where: { id: gameId },
+      data: { stock: 1 },
+    });
+
+    const firstOrderId = await createOrder(gameId);
+
+    const secondOrderResponse = await request(app)
+      .post('/orders')
+      .set('Authorization', `Bearer ${otherToken}`)
+      .send({
+        gameIds: [gameId],
+      });
+
+    expect(secondOrderResponse.status).toBe(201);
+
+    const secondOrderId =
+      secondOrderResponse.body.order.id;
+
+    const responses = await Promise.all([
+      createPayment(firstOrderId),
+
+      request(app)
+        .post(`/orders/${secondOrderId}/payments`)
+        .set('Authorization', `Bearer ${otherToken}`)
+        .send(paymentInput()),
+    ]);
+
+    const statuses = responses
+      .map((response) => response.status)
+      .sort((a, b) => a - b);
+
+    expect(statuses).toEqual([201, 409]);
+
+    expect(await getInventory(gameId)).toEqual({
+      stock: 1,
+      reservedStock: 1,
+      available: 0,
+    });
+
+    expect(
+      await prisma.stockReservation.count({
+        where: {
+          gameId,
+          status: 'RESERVED',
+        },
+      }),
+    ).toBe(1);
+
+    expect(
+      await prisma.payment.count({
+        where: {
+          orderId: {
+            in: [firstOrderId, secondOrderId],
+          },
+        },
+      }),
+    ).toBe(1);
+
+    expect(createPaymentMock).toHaveBeenCalledTimes(1);
+
+    const rejectedResponse = responses.find(
+      (response) => response.status === 409,
+    );
+
+    expect([
+      'INSUFFICIENT_STOCK',
+      'PAYMENT_RESERVATION_CONFLICT',
+    ]).toContain(rejectedResponse?.body.error.code);
+  });
+    it('should rollback all reservations when one game is unavailable', async () => {
+    const [availableGameId, unavailableGameId] = [
+      gameIds[20]!,
+      gameIds[21]!,
+    ].sort();
+
+    const orderResponse = await request(app)
+      .post('/orders')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        gameIds: [
+          availableGameId,
+          unavailableGameId,
+        ],
+      });
+
+    expect(orderResponse.status).toBe(201);
+
+    const orderId = orderResponse.body.order.id;
+
+    await prisma.game.update({
+      where: {
+        id: unavailableGameId,
+      },
+
+      data: {
+        stock: 0,
+      },
+    });
+
+    const response = await createPayment(orderId);
+
+    expect(response.status).toBe(409);
+
+    expect(response.body.error.code).toBe(
+      'INSUFFICIENT_STOCK',
+    );
+
+    expect(await getInventory(availableGameId!)).toEqual({
+      stock: 50,
+      reservedStock: 0,
+      available: 50,
+    });
+
+    expect(await getInventory(unavailableGameId!)).toEqual({
+      stock: 0,
+      reservedStock: 0,
+      available: 0,
+    });
+
+    expect(
+      await prisma.payment.count({
+        where: { orderId },
+      }),
+    ).toBe(0);
+
+    expect(
+      await prisma.stockReservation.count({
+        where: {
+          gameId: {
+            in: [
+              availableGameId!,
+              unavailableGameId!,
+            ],
+          },
+        },
+      }),
+    ).toBe(0);
+
+    expect(createPaymentMock).not.toHaveBeenCalled();
+  });
+    it('should reject orders for out-of-stock games', async () => {
+    const gameId = gameIds[11]!;
+
+    await prisma.game.update({
+      where: { id: gameId },
+      data: { stock: 0 },
+    });
+
+    const response = await request(app)
+      .post('/orders')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        gameIds: [gameId],
+      });
+
+    expect(response.status).toBe(409);
+
+    expect(response.body.error.code).toBe(
+      'INSUFFICIENT_STOCK',
+    );
+
+    expect(createPaymentMock).not.toHaveBeenCalled();
+  });
+    it('should reserve stock when creating a payment', async () => {
+    const gameId = gameIds[12]!;
+
+    const orderId = await createOrder(gameId);
+
+    expect(await getInventory(gameId)).toEqual({
+      stock: 50,
+      reservedStock: 0,
+      available: 50,
+    });
+
+    const response = await createPayment(orderId);
+
+    expect(response.status).toBe(201);
+
+    const paymentId = response.body.payment.id;
+
+    expect(await getInventory(gameId)).toEqual({
+      stock: 50,
+      reservedStock: 1,
+      available: 49,
+    });
+
+    const reservation =
+      await prisma.stockReservation.findFirst({
+        where: {
+          paymentId,
+          gameId,
+        },
+      });
+
+    expect(reservation?.status).toBe('RESERVED');
+
+    expect(createPaymentMock).toHaveBeenCalledTimes(1);
+  });
+    it('should consume reserved stock after payment approval', async () => {
+    const gameId = gameIds[13]!;
+
+    const orderId = await createOrder(gameId);
+
+    const paymentResponse = await createPayment(orderId);
+
+    expect(paymentResponse.status).toBe(201);
+
+    const paymentId = paymentResponse.body.payment.id;
+
+    const response = await simulate(
+      paymentId,
+      'approve',
+    );
+
+    expect(response.status).toBe(200);
+
+    expect(await getInventory(gameId)).toEqual({
+      stock: 49,
+      reservedStock: 0,
+      available: 49,
+    });
+
+    const reservation =
+      await prisma.stockReservation.findFirst({
+        where: {
+          paymentId,
+          gameId,
+        },
+      });
+
+    expect(reservation?.status).toBe('CONSUMED');
+
+    const libraryItem =
+      await prisma.libraryItem.findFirst({
+        where: {
+          userId,
+          gameId,
+        },
+      });
+
+    expect(libraryItem).not.toBeNull();
+
+    // Repeating the approval must not consume stock again.
+    const repeatedResponse = await simulate(
+      paymentId,
+      'approve',
+    );
+
+    expect(repeatedResponse.status).toBe(200);
+
+    expect(await getInventory(gameId)).toEqual({
+      stock: 49,
+      reservedStock: 0,
+      available: 49,
+    });
+
+    expect(approvePaymentMock).toHaveBeenCalledTimes(1);
+  });
+    it.each([
+    {
+      action: 'cancel' as const,
+      gameIndex: 14,
+      expectedStatus: 'CANCELLED',
+    },
+    {
+      action: 'decline' as const,
+      gameIndex: 15,
+      expectedStatus: 'FAILED',
+    },
+  ])(
+    'should release reserved stock after $action',
+    async ({ action, gameIndex, expectedStatus }) => {
+      const gameId = gameIds[gameIndex]!;
+
+      const orderId = await createOrder(gameId);
+
+      const paymentResponse =
+        await createPayment(orderId);
+
+      expect(paymentResponse.status).toBe(201);
+
+      const paymentId =
+        paymentResponse.body.payment.id;
+
+      const response = await simulate(
+        paymentId,
+        action,
+      );
+
+      expect(response.status).toBe(200);
+
+      expect(response.body.payment.status).toBe(
+        expectedStatus,
+      );
+
+      expect(await getInventory(gameId)).toEqual({
+        stock: 50,
+        reservedStock: 0,
+        available: 50,
+      });
+
+      const reservation =
+        await prisma.stockReservation.findFirst({
+          where: {
+            paymentId,
+            gameId,
+          },
+        });
+
+      expect(reservation?.status).toBe('RELEASED');
+
+      const libraryCount =
+        await prisma.libraryItem.count({
+          where: {
+            userId,
+            gameId,
+          },
+        });
+
+      expect(libraryCount).toBe(0);
+
+      const repeatedResponse = await simulate(
+        paymentId,
+        action,
+      );
+
+      expect(repeatedResponse.status).toBe(200);
+
+      expect(await getInventory(gameId)).toEqual({
+        stock: 50,
+        reservedStock: 0,
+        available: 50,
+      });
+    },
+  );
   it('should require authentication', async () => {
     const response = await request(app)
       .get('/payment-gateways');

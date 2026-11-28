@@ -8,12 +8,19 @@ export interface CatalogCategory extends Category {
   gameCount: number;
 }
 
+export type GameStockStatus =
+  | 'available'
+  | 'low'
+  | 'out';
+
 export interface Game {
   id: string;
   title: string;
   slug: string;
   description: string;
   price: number;
+  availableStock: number;
+  stockStatus: GameStockStatus;
   imageUrl: string;
   bannerUrl: string | null;
   accentColor: string;

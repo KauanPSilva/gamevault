@@ -8,6 +8,7 @@ import type { Game } from '../../types/game';
 
 import { useOwnedGames } from '../../features/library/library.hooks';
 import { OwnedGameBadge } from './OwnedGameBadge';
+import { StockBadge } from './StockBadge';
 
 interface GameCardProps {
   game: Game;
@@ -61,8 +62,15 @@ export function GameCard({ game }: GameCardProps) {
           {game.developer}
         </p>
 
-        <div className="mt-auto pt-4">
-          <span className="accent-text text-lg font-bold">
+        <div className="mt-auto space-y-3 pt-4">
+          {!isOwned && (
+            <StockBadge
+              availableStock={game.availableStock}
+              stockStatus={game.stockStatus}
+            />
+          )}
+
+          <span className="accent-text block text-lg font-bold">
             {formatCurrency(game.price)}
           </span>
         </div>

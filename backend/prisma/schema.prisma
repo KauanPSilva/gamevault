@@ -31,6 +31,12 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum StockReservationStatus {
+  RESERVED
+  CONSUMED
+  RELEASED
+}
+
 // Models
 
 model User {
@@ -59,25 +65,28 @@ model Category {
 }
 
 model Game {
-  id          String    @id @default(uuid())
-  title       String
-  slug        String    @unique
-  description String
-  price       Int
-  imageUrl    String
-  developer   String?
-  publisher   String?
-  releaseDate DateTime?
-  isActive    Boolean   @default(true)
-  accentColor String    @default("#22D3EE")
-  bannerUrl   String?
-  isFeatured  Boolean   @default(false)
+  id            String    @id @default(uuid())
+  title         String
+  slug          String    @unique
+  description   String
+  price         Int
+  imageUrl      String
+  developer     String?
+  publisher     String?
+  releaseDate   DateTime?
+  isActive      Boolean   @default(true)
+  accentColor   String    @default("#22D3EE")
+  bannerUrl     String?
+  isFeatured    Boolean   @default(false)
+  stock         Int       @default(50)
+  reservedStock Int       @default(0)
 
   categoryId String
   category   Category @relation(fields: [categoryId], references: [id])
 
-  orderItems OrderItem[]
-  library    LibraryItem[]
+  orderItems        OrderItem[]
+  library           LibraryItem[]
+  stockReservations StockReservation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -147,8 +156,9 @@ model Payment {
   orderId String
   order   Order  @relation(fields: [orderId], references: [id])
 
-  gatewayId String
-  gateway   PaymentGateway @relation(fields: [gatewayId], references: [id])
+  gatewayId         String
+  gateway           PaymentGateway     @relation(fields: [gatewayId], references: [id])
+  stockReservations StockReservation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -171,4 +181,21 @@ model LibraryItem {
 
   @@unique([userId, gameId])
   @@index([gameId])
+}
+
+model StockReservation {
+  id     String                 @id @default(uuid())
+  status StockReservationStatus @default(RESERVED)
+
+  paymentId String
+  payment   Payment @relation(fields: [paymentId], references: [id])
+
+  gameId String
+  game   Game   @relation(fields: [gameId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([paymentId, gameId])
+  @@index([gameId, status])
 }

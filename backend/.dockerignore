@@ -17,3 +17,8 @@ vitest.config.ts
 *.log
 npm-debug.log*
 .DS_Store
+
+# Runtime uploaded images
+uploads
+
+uploads-test
