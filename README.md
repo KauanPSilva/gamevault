@@ -688,6 +688,17 @@ mas o envio exige perfil ADMIN.
 A API possui documentação interativa utilizando Swagger
 e OpenAPI 3.1.
 
+### Acessar a documentação
+
+| Ambiente | Swagger UI | OpenAPI JSON |
+|---|---|---|
+| Docker | [Swagger UI](http://localhost:8080/api/docs/) | [OpenAPI JSON](http://localhost:8080/api/docs/openapi.json) |
+| Desenvolvimento local | [Swagger UI](http://localhost:3000/docs/) | [OpenAPI JSON](http://localhost:3000/docs/openapi.json) |
+
+A interface Swagger permite consultar e testar os endpoints
+da API diretamente pelo navegador, incluindo operações
+autenticadas utilizando o token JWT.
+
 São documentadas 25 operações HTTP, distribuídas em 21 rotas,
 com 39 schemas e nenhuma referência de schema ausente na
 verificação estrutural realizada durante o desenvolvimento.
