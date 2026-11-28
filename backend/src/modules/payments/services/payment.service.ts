@@ -241,8 +241,9 @@ export class PaymentService {
     try {
         payment =
         await this.paymentRepository.reserveSimulation(
-            paymentId,
-            userId,
+          paymentId,
+          userId,
+          input.action,
         );
     } catch (error) {
         if (

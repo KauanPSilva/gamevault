@@ -3,19 +3,108 @@ services:
     image: postgres:17-alpine
     container_name: gamevault-postgres
     restart: unless-stopped
+
     environment:
       POSTGRES_USER: gamevault
       POSTGRES_PASSWORD: gamevault_dev
       POSTGRES_DB: gamevault
+
     ports:
       - "127.0.0.1:5432:5432"
+
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U gamevault -d gamevault"]
       interval: 5s
       timeout: 5s
       retries: 5
+
+  migration:
+    image: gamevault-migration:local
+
+    build:
+      context: ./backend
+      target: migration
+
+    env_file:
+      - ./backend/.env
+
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://gamevault:gamevault_dev@postgres:5432/gamevault"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    command: ["npm", "run", "db:deploy"]
+
+    restart: "no"
+
+  seed:
+    image: gamevault-migration:local
+
+    env_file:
+      - ./backend/.env
+
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://gamevault:gamevault_dev@postgres:5432/gamevault"
+
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+
+    command: ["npm", "run", "db:seed"]
+
+    restart: "no"
+
+  backend:
+    image: gamevault-backend:local
+
+    build:
+      context: ./backend
+      target: runtime
+
+    restart: unless-stopped
+
+    env_file:
+      - ./backend/.env
+
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      FRONTEND_URL: "http://localhost:8080"
+      DATABASE_URL: "postgresql://gamevault:gamevault_dev@postgres:5432/gamevault"
+
+    expose:
+      - "3000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+
+  frontend:
+    image: gamevault-frontend:local
+
+    build:
+      context: ./frontend
+      target: runtime
+      args:
+        VITE_API_URL: /api
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   postgres_data:
