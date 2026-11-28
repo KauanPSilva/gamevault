@@ -52,6 +52,9 @@ negócio às particularidades de uma API externa.
 ### Loja
 
 - Catálogo demonstrativo com 20 jogos e 6 categorias.
+- Capas e banners individuais em formato WebP.
+- Imagens padrão armazenadas localmente, sem dependência
+  de serviços externos durante a navegação.
 - Carrossel de jogos em destaque.
 - Pesquisa de jogos.
 - Filtros por categoria.
@@ -441,6 +444,29 @@ O Docker Compose é responsável por:
 4. Executar o seed inicial.
 5. Inicializar o backend.
 6. Inicializar o frontend com Nginx.
+
+### Catálogo inicial
+
+Na primeira inicialização, o seed cadastra automaticamente:
+
+- 6 categorias.
+- 20 jogos demonstrativos.
+- 50 unidades de estoque por jogo.
+- 4 jogos em destaque.
+- Gateway Juntos Se Faz.
+
+As capas e os banners padrão estão localizados em
+`frontend/public/images/games/` e são incorporados
+ao build do frontend.
+
+Não é necessário baixar imagens manualmente ou cadastrar
+produtos pelo painel administrativo para utilizar a loja.
+
+Novas imagens enviadas pelo administrador são armazenadas
+separadamente em um volume persistente.
+
+A execução posterior do seed preserva as alterações
+administrativas realizadas nos jogos existentes.
 
 ### 4. Acessar a aplicação
 
@@ -932,9 +958,12 @@ e não como uma plataforma financeira pronta para produção.
 - Novos gateways exigem implementação de adaptadores.
 - A biblioteca representa licenças digitais fictícias.
 - Não são disponibilizados arquivos reais de jogos.
-- Parte do catálogo utiliza imagens de fallback.
+- A interface utiliza imagens de fallback quando um arquivo
+  de capa ou banner está indisponível.
 - As imagens e marcas de terceiros pertencem aos seus
-  respectivos titulares.
+  respectivos titulares. A atribuição não implica autorização
+  de redistribuição; as permissões devem ser verificadas antes
+  da publicação dos arquivos.
 - A configuração Docker fornecida é destinada à
   demonstração local, não a uma implantação pública
   de produção.
@@ -955,6 +984,8 @@ Sua utilização incluiu:
 - Elaboração de testes automatizados.
 - Configuração de infraestrutura.
 - Elaboração da documentação técnica.
+- Automatização da obtenção, padronização e compressão
+  das imagens do catálogo.
 
 O desenvolvedor participou das decisões técnicas,
 implementou e revisou os códigos sugeridos, executou
