@@ -81,6 +81,8 @@ services:
 
     expose:
       - "3000"
+    volumes:
+    - game_uploads:/app/uploads
 
     depends_on:
       postgres:
@@ -108,3 +110,4 @@ services:
 
 volumes:
   postgres_data:
+  game_uploads:

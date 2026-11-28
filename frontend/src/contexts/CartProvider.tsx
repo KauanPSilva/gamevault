@@ -37,6 +37,12 @@ export function CartProvider({
   }, [items]);
 
   const addItem = useCallback((game: Game) => {
+    if (
+      game.availableStock <= 0 ||
+      game.stockStatus === 'out'
+    ) {
+      return;
+    }
     setItems((current) => {
       const alreadyExists = current.some(
         (item) => item.gameId === game.id,

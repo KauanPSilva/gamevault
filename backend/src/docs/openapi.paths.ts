@@ -96,6 +96,10 @@ const errors = {
     'Conflito com o estado atual do recurso.',
     'ErrorResponse',
   ),
+  413: response(
+    'Arquivo excede o tamanho máximo permitido.',
+    'ErrorResponse',
+  ),
   429: response(
     'Limite de requisições excedido.',
     'ErrorResponse',
@@ -407,9 +411,13 @@ export const openApiPaths = {
       parameters: [idParameter],
       description:
         'Cria um pagamento simulado para um pedido pendente. ' +
+        'Reserva uma unidade de estoque de cada jogo antes de comunicar o gateway. ' +
+        'A reserva é realizada de forma transacional para evitar vendas acima do estoque. ' +
         'Utilize uma chave UUID de idempotência por operação. ' +
         'Repetições com a mesma chave e os mesmos dados ' +
-        'podem retornar o pagamento existente.',
+        'podem retornar o pagamento existente sem duplicar reservas. ' +
+        'Falhas definitivas liberam o estoque. ' +
+        'Resultados incertos preservam a reserva por segurança.',
       requestBody: requestBody('CreatePaymentInput', {
         gatewayCode: 'juntos-se-faz',
         method: 'pix',
@@ -466,8 +474,10 @@ export const openApiPaths = {
       parameters: [idParameter],
       description:
         'Permite aprovar, recusar ou cancelar pagamentos sandbox. ' +
-        'A aprovação atualiza o pedido e libera os jogos ' +
-        'na biblioteca do usuário de forma transacional.',
+        'A aprovação consome o estoque reservado, atualiza o pedido ' +
+        'e libera os jogos na biblioteca do usuário de forma transacional. ' +
+        'A recusa ou o cancelamento libera as unidades reservadas. ' +
+        'Operações repetidas não devem consumir ou liberar estoque novamente.',
       requestBody: requestBody(
         'SimulatePaymentInput',
         {
@@ -595,6 +605,289 @@ export const openApiPaths = {
         401: errors[401],
         403: errors[403],
         404: errors[404],
+        500: errors[500],
+      },
+    },
+  },
+  '/admin/games': {
+    get: {
+      tags: ['Admin'],
+      summary: 'Listar jogos administrativos',
+      operationId: 'listAdminGames',
+      security: authenticated,
+      description:
+        'Exclusivo para administradores. ' +
+        'Inclui jogos ativos e inativos, estoque total, ' +
+        'reservado e disponível.',
+      parameters: [
+        {
+          name: 'search',
+          in: 'query',
+          description:
+            'Busca por título, desenvolvedora ou publicadora.',
+          schema: {
+            type: 'string',
+            maxLength: 150,
+          },
+        },
+        {
+          name: 'categoryId',
+          in: 'query',
+          schema: {
+            type: 'string',
+            format: 'uuid',
+          },
+        },
+        {
+          name: 'status',
+          in: 'query',
+          schema: {
+            type: 'string',
+            enum: [
+              'all',
+              'active',
+              'inactive',
+            ],
+            default: 'all',
+          },
+        },
+        {
+          name: 'stockStatus',
+          in: 'query',
+          schema: {
+            type: 'string',
+            enum: [
+              'all',
+              'available',
+              'low',
+              'out',
+            ],
+            default: 'all',
+          },
+        },
+        ...paginationParameters(10),
+      ],
+      responses: {
+        200: response(
+          'Catálogo administrativo paginado.',
+          'AdminGamesResponse',
+        ),
+        400: errors[400],
+        401: errors[401],
+        403: errors[403],
+        500: errors[500],
+      },
+    },
+
+    post: {
+      tags: ['Admin'],
+      summary: 'Cadastrar jogo',
+      operationId: 'createAdminGame',
+      security: authenticated,
+      description:
+        'Cadastra um jogo com estoque inicial. ' +
+        'O slug é gerado automaticamente a partir do título. ' +
+        'As imagens devem utilizar caminhos locais. ' +
+        'O estoque reservado começa em zero.',
+      requestBody: requestBody(
+        'CreateAdminGameInput',
+        {
+          title: 'GameVault Adventure',
+          description:
+            'Um jogo demonstrativo de aventura.',
+          price: 14990,
+          categoryId:
+            '550e8400-e29b-41d4-a716-446655440000',
+          developer: 'GameVault Studio',
+          publisher: 'GameVault',
+          releaseDate: '2026-11-28',
+          imageUrl:
+            '/uploads/games/example-cover.webp',
+          bannerUrl:
+            '/uploads/games/example-banner.webp',
+          accentColor: '#22D3EE',
+          isFeatured: false,
+          isActive: true,
+          stock: 50,
+        },
+      ),
+      responses: {
+        201: response(
+          'Jogo cadastrado.',
+          'AdminGameResponse',
+        ),
+        400: errors[400],
+        401: errors[401],
+        403: errors[403],
+        404: errors[404],
+        409: errors[409],
+        500: errors[500],
+      },
+    },
+  },
+
+  '/admin/games/{id}': {
+    get: {
+      tags: ['Admin'],
+      summary: 'Consultar jogo administrativo',
+      operationId: 'getAdminGame',
+      security: authenticated,
+      parameters: [idParameter],
+      description:
+        'Consulta todos os dados administrativos de um jogo, ' +
+        'inclusive quando estiver inativo.',
+      responses: {
+        200: response(
+          'Detalhes administrativos do jogo.',
+          'AdminGameResponse',
+        ),
+        400: errors[400],
+        401: errors[401],
+        403: errors[403],
+        404: errors[404],
+        500: errors[500],
+      },
+    },
+
+    patch: {
+      tags: ['Admin'],
+      summary: 'Editar ou reativar jogo',
+      operationId: 'updateAdminGame',
+      security: authenticated,
+      parameters: [idParameter],
+      description:
+        'Atualiza parcialmente os dados de um jogo. ' +
+        'O slug permanece imutável. ' +
+        'Alterações de estoque devem utilizar o endpoint específico. ' +
+        'Informe isActive como true para reativar um jogo.',
+      requestBody: requestBody(
+        'UpdateAdminGameInput',
+        {
+          title: 'GameVault Adventure II',
+          price: 19990,
+          accentColor: '#A855F7',
+          isFeatured: true,
+          isActive: true,
+        },
+      ),
+      responses: {
+        200: response(
+          'Jogo atualizado.',
+          'AdminGameResponse',
+        ),
+        400: errors[400],
+        401: errors[401],
+        403: errors[403],
+        404: errors[404],
+        409: errors[409],
+        500: errors[500],
+      },
+    },
+
+    delete: {
+      tags: ['Admin'],
+      summary: 'Desativar jogo',
+      operationId: 'deactivateAdminGame',
+      security: authenticated,
+      parameters: [idParameter],
+      description:
+        'Realiza uma exclusão lógica do jogo. ' +
+        'Remove o jogo do catálogo público sem apagar ' +
+        'pedidos, pagamentos ou registros de aquisição.',
+      responses: {
+        200: response(
+          'Jogo desativado.',
+          'AdminGameResponse',
+        ),
+        400: errors[400],
+        401: errors[401],
+        403: errors[403],
+        404: errors[404],
+        500: errors[500],
+      },
+    },
+  },
+
+  '/admin/games/{id}/stock': {
+    patch: {
+      tags: ['Admin'],
+      summary: 'Atualizar estoque de um jogo',
+      operationId: 'updateAdminGameStock',
+      security: authenticated,
+      parameters: [idParameter],
+      description:
+        'Define uma nova quantidade total de estoque. ' +
+        'O estoque total não pode ser inferior ao reservado. ' +
+        'A disponibilidade é calculada pela diferença ' +
+        'entre estoque total e estoque reservado.',
+      requestBody: requestBody(
+        'UpdateAdminGameStockInput',
+        {
+          stock: 100,
+        },
+      ),
+      responses: {
+        200: response(
+          'Estoque atualizado.',
+          'AdminGameResponse',
+        ),
+        400: errors[400],
+        401: errors[401],
+        403: errors[403],
+        404: errors[404],
+        409: errors[409],
+        500: errors[500],
+      },
+    },
+  },
+
+  '/admin/images/{type}': {
+    post: {
+      tags: ['Admin'],
+      summary: 'Enviar imagem de jogo',
+      operationId: 'uploadAdminGameImage',
+      security: authenticated,
+      description:
+        'Recebe uma imagem JPEG, PNG ou WebP de até 5 MB. ' +
+        'Valida o conteúdo da imagem e converte para WebP. ' +
+        'Capas são limitadas a 600 × 900 pixels e banners ' +
+        'a 1920 × 1080 pixels, preservando as proporções. ' +
+        'Retorna o caminho local para utilização no cadastro ' +
+        'ou edição de jogos.',
+      parameters: [
+        {
+          name: 'type',
+          in: 'path',
+          required: true,
+          schema: {
+            type: 'string',
+            enum: [
+              'cover',
+              'banner',
+            ],
+          },
+        },
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'multipart/form-data': {
+            schema: schemaRef(
+              'UploadGameImageInput',
+            ),
+          },
+        },
+      },
+      responses: {
+        201: response(
+          'Imagem processada e armazenada.',
+          'UploadGameImageResponse',
+        ),
+        400: errors[400],
+        401: errors[401],
+        403: errors[403],
+        413: errors[413],
+        429: errors[429],
         500: errors[500],
       },
     },

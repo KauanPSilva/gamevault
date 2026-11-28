@@ -1,4 +1,5 @@
 import express from 'express'
+import { gameUploadsDirectory } from './config/uploads.js';
 import cors from 'cors';
 import helmet from 'helmet';
 
@@ -30,6 +31,30 @@ if (env.NODE_ENV === 'production') {
 
 
 app.use(helmet());
+
+app.use(
+  '/uploads/games',
+
+  express.static(gameUploadsDirectory, {
+    dotfiles: 'deny',
+    index: false,
+    redirect: false,
+    maxAge: '7d',
+    immutable: true,
+
+    setHeaders: (res) => {
+      res.setHeader(
+        'Cross-Origin-Resource-Policy',
+        'cross-origin',
+      );
+
+      res.setHeader(
+        'X-Content-Type-Options',
+        'nosniff',
+      );
+    },
+  }),
+);
 
 app.use(
     cors({

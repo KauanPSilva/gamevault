@@ -15,6 +15,8 @@ import { GameImage } from '../components/games/GameImage';
 import { formatCurrency } from '../utils/currency';
 import { useOwnedGames } from '../features/library/library.hooks';
 import { OwnedGameBadge } from '../components/games/OwnedGameBadge';
+import { useCartStock } from '../features/cart/cart-stock.hooks';
+import { StockBadge } from '../components/games/StockBadge';
 
 export function CartPage() {
   const {
@@ -26,6 +28,25 @@ export function CartPage() {
   } = useCart();
 
   const { ownedGameIds } = useOwnedGames();
+  const {
+    gamesById,
+    unavailableGameIds,
+    hasUnavailableItems,
+    isChecking,
+    hasError: hasStockError,
+    refetch: refetchStock,
+  } = useCartStock(items);
+
+  const isStockBlocked =
+    hasUnavailableItems ||
+    isChecking ||
+    hasStockError;
+
+  function handleRemoveUnavailableItems() {
+    unavailableGameIds.forEach((gameId) => {
+      removeItem(gameId);
+    });
+  }
 
   const hasOwnedItems = items.some(
     (item) => ownedGameIds.has(item.gameId),
@@ -141,18 +162,92 @@ export function CartPage() {
             </div>
           )}
 
+          {isChecking && (
+              <div
+                role="status"
+                className="rounded-xl border border-border bg-surface p-4 text-sm text-text-muted"
+              >
+                Verificando disponibilidade dos jogos...
+              </div>
+            )}
+
+            {hasStockError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-danger/30 bg-danger/10 p-4"
+              >
+                <p className="font-semibold text-danger">
+                  Não foi possível verificar o estoque.
+                </p>
+
+                <p className="mt-2 text-sm text-text-secondary">
+                  Tente novamente antes de finalizar a compra.
+                </p>
+
+                <button
+                  type="button"
+                  disabled={isChecking}
+                  onClick={() => void refetchStock()}
+                  className="mt-3 rounded-lg border border-border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            )}
+
+            {hasUnavailableItems && (
+              <div
+                role="alert"
+                className="rounded-xl border border-danger/30 bg-danger/10 p-4"
+              >
+                <div className="flex items-start gap-3">
+                  <AlertTriangle
+                    size={22}
+                    className="shrink-0 text-danger"
+                    aria-hidden="true"
+                  />
+
+                  <div>
+                    <p className="font-semibold text-danger">
+                      Alguns jogos estão indisponíveis
+                    </p>
+
+                    <p className="mt-2 text-sm text-text-secondary">
+                      Remova os jogos indisponíveis para
+                      continuar com sua compra.
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={handleRemoveUnavailableItems}
+                      className="mt-3 inline-flex items-center gap-2 rounded-lg border border-danger/30 px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger/10"
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                      Remover jogos indisponíveis
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
           <ul
             aria-label="Jogos no carrinho"
             className="space-y-4"
           >
             {items.map((item) => {
               const isOwned = ownedGameIds.has(item.gameId);
+              const currentGame = gamesById.get(item.gameId);
+
+              const isUnavailable =
+                unavailableGameIds.has(item.gameId);
 
               return (
                 <li
                   key={item.gameId}
                   className={`flex items-center gap-4 rounded-2xl border bg-surface p-4 sm:gap-6 sm:p-5 ${
-                    isOwned
+                    isUnavailable
+                    ? 'border-danger/30'
+                    : isOwned
                       ? 'border-warning/30'
                       : 'border-border'
                   }`}
@@ -182,6 +277,20 @@ export function CartPage() {
 
                     {isOwned && (
                       <OwnedGameBadge className="mt-2" />
+                    )}
+                    {!isOwned && (
+                      <div className="mt-2">
+                        {isUnavailable ? (
+                          <span className="inline-flex rounded-full border border-danger/30 bg-danger/10 px-2.5 py-1 text-xs font-semibold text-danger">
+                            Indisponível
+                          </span>
+                        ) : currentGame ? (
+                          <StockBadge
+                            availableStock={currentGame.availableStock}
+                            stockStatus={currentGame.stockStatus}
+                          />
+                        ) : null}
+                      </div>
                     )}
 
                     <p className="mt-3 text-lg font-bold text-primary">
@@ -239,12 +348,12 @@ export function CartPage() {
             </div>
           </dl>
 
-          {hasOwnedItems ? (
+          {hasOwnedItems || isStockBlocked ? (
             <>
               <button
                 type="button"
                 disabled
-                aria-describedby="checkout-owned-warning"
+                aria-describedby="checkout-blocked-warning"
                 className="mt-6 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-border bg-elevated px-4 py-4 font-bold text-text-muted opacity-60"
               >
                 Finalizar compra
@@ -256,10 +365,16 @@ export function CartPage() {
               </button>
 
               <p
-                id="checkout-owned-warning"
+                id="checkout-blocked-warning"
                 className="mt-3 text-center text-xs text-warning"
               >
-                Remova os jogos já adquiridos para continuar.
+                {hasOwnedItems
+                  ? 'Remova os jogos já adquiridos para continuar.'
+                  : hasUnavailableItems
+                    ? 'Remova os jogos indisponíveis para continuar.'
+                    : isChecking
+                      ? 'Verificando disponibilidade dos jogos...'
+                      : 'Não foi possível confirmar o estoque.'}
               </p>
             </>
           ) : (

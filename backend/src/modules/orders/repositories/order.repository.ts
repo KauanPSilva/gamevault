@@ -72,6 +72,8 @@ export class OrderRepository {
           select: {
             id: true,
             price: true,
+            stock: true,
+            reservedStock: true,
           },
         });
 
@@ -80,6 +82,19 @@ export class OrderRepository {
             'One or more games are unavailable',
             400,
             'GAME_UNAVAILABLE',
+          );
+        }
+
+         const hasUnavailableStock = games.some(
+          (game) =>
+            game.stock - game.reservedStock <= 0,
+        );
+
+        if (hasUnavailableStock) {
+          throw new AppError(
+            'One or more games are out of stock',
+            409,
+            'INSUFFICIENT_STOCK',
           );
         }
 

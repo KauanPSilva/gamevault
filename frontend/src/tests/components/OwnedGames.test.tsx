@@ -21,6 +21,9 @@ import { CartPage } from '../../pages/CartPage';
 import { CartProvider } from '../../contexts/CartProvider';
 import { useOwnedGames } from '../../features/library/library.hooks';
 import { useCart } from '../../hooks/useCart';
+import { useCartStock } from '../../features/cart/cart-stock.hooks';
+
+import type { Game } from '../../types/game';
 
 import {
   gtaGame,
@@ -31,6 +34,10 @@ vi.mock('../../features/library/library.hooks', () => ({
   useOwnedGames: vi.fn(),
 }));
 
+vi.mock('../../features/cart/cart-stock.hooks', () => ({
+  useCartStock: vi.fn(),
+}));
+
 function mockOwnedGames(gameIds: string[] = []) {
   vi.mocked(useOwnedGames).mockReturnValue({
     ownedGameIds: new Set(gameIds),
@@ -38,6 +45,57 @@ function mockOwnedGames(gameIds: string[] = []) {
     isError: false,
     isSuccess: true,
   });
+}
+
+function mockCartStock(
+  unavailableIds: string[] = [],
+  options: {
+    isChecking?: boolean;
+    hasError?: boolean;
+  } = {},
+) {
+  const refetch = vi.fn().mockResolvedValue([]);
+
+  vi.mocked(useCartStock).mockImplementation((items) => {
+    const unavailableGameIds = new Set(
+      items
+        .filter((item) =>
+          unavailableIds.includes(item.gameId),
+        )
+        .map((item) => item.gameId),
+    );
+
+    const gamesById = new Map<string, Game>();
+
+    for (const game of [gtaGame, cyberpunkGame]) {
+      if (
+        items.some((item) => item.gameId === game.id)
+      ) {
+        const isUnavailable =
+          unavailableGameIds.has(game.id);
+
+        gamesById.set(game.id, {
+          ...game,
+          availableStock: isUnavailable ? 0 : 50,
+          stockStatus: isUnavailable
+            ? 'out'
+            : 'available',
+        });
+      }
+    }
+
+    return {
+      gamesById,
+      unavailableGameIds,
+      hasUnavailableItems:
+        unavailableGameIds.size > 0,
+      isChecking: options.isChecking ?? false,
+      hasError: options.hasError ?? false,
+      refetch,
+    };
+  });
+
+  return refetch;
 }
 
 function CartTestControls() {
@@ -70,11 +128,13 @@ function renderGameCard() {
   );
 }
 
-function renderAddToCartButton() {
+function renderAddToCartButton(
+  game: Game = gtaGame,
+) {
   return render(
     <MemoryRouter>
       <CartProvider>
-        <AddToCartButton game={gtaGame} />
+        <AddToCartButton game={game} />
       </CartProvider>
     </MemoryRouter>,
   );
@@ -96,7 +156,8 @@ describe('Owned games', () => {
     vi.clearAllMocks();
     localStorage.clear();
     mockOwnedGames();
-  });
+    mockCartStock();
+});
 
   it('should display an owned badge on acquired games', () => {
     mockOwnedGames([gtaGame.id]);
@@ -318,5 +379,242 @@ describe('Owned games', () => {
         name: 'Seu carrinho está vazio',
       }),
     ).toBeInTheDocument();
+
   });
-});
+
+    it('should prevent adding an out-of-stock game', () => {
+    renderAddToCartButton({
+      ...gtaGame,
+      availableStock: 0,
+      stockStatus: 'out',
+    });
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Jogo esgotado',
+      }),
+    ).toBeDisabled();
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Adicionar ao carrinho',
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('should preserve library access for an owned out-of-stock game', () => {
+    mockOwnedGames([gtaGame.id]);
+
+    renderAddToCartButton({
+      ...gtaGame,
+      availableStock: 0,
+      stockStatus: 'out',
+    });
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Acessar minha biblioteca',
+      }),
+    ).toHaveAttribute('href', '/library');
+
+    expect(
+      screen.queryByRole('button', {
+        name: 'Jogo esgotado',
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('should warn when a cart game becomes unavailable', async () => {
+    const user = userEvent.setup();
+
+    mockCartStock([gtaGame.id]);
+
+    renderCartPage();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Adicionar GTA',
+      }),
+    );
+
+    expect(
+      screen.getByText(
+        'Alguns jogos estão indisponíveis',
+      ),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText('Indisponível'),
+    ).toBeInTheDocument();
+  });
+
+  it('should disable checkout when a game is unavailable', async () => {
+    const user = userEvent.setup();
+
+    mockCartStock([gtaGame.id]);
+
+    renderCartPage();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Adicionar GTA',
+      }),
+    );
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Finalizar compra',
+      }),
+    ).toBeDisabled();
+  });
+
+  it('should remove only unavailable games from the cart', async () => {
+    const user = userEvent.setup();
+
+    mockCartStock([gtaGame.id]);
+
+    renderCartPage();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Adicionar GTA',
+      }),
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Adicionar Cyberpunk',
+      }),
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Remover jogos indisponíveis',
+      }),
+    );
+
+    expect(
+      screen.queryByRole('link', {
+        name: gtaGame.title,
+      }),
+    ).not.toBeInTheDocument();
+
+    expect(
+      screen.getByRole('link', {
+        name: cyberpunkGame.title,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('should enable checkout after removing unavailable games', async () => {
+    const user = userEvent.setup();
+
+    mockCartStock([gtaGame.id]);
+
+    renderCartPage();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Adicionar GTA',
+      }),
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Adicionar Cyberpunk',
+      }),
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Remover jogos indisponíveis',
+      }),
+    );
+
+    expect(
+      screen.getByRole('link', {
+        name: 'Finalizar compra',
+      }),
+    ).toHaveAttribute('href', '/checkout');
+  });
+
+  it('should disable checkout while checking stock', async () => {
+    const user = userEvent.setup();
+
+    mockCartStock([], {
+      isChecking: true,
+    });
+
+    renderCartPage();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Adicionar GTA',
+      }),
+    );
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Finalizar compra',
+      }),
+    ).toBeDisabled();
+
+    expect(
+      screen.getByRole('status'),
+    ).toHaveTextContent(
+      'Verificando disponibilidade dos jogos',
+    );
+  });
+
+  it('should disable checkout when stock verification fails', async () => {
+    const user = userEvent.setup();
+
+    mockCartStock([], {
+      hasError: true,
+    });
+
+    renderCartPage();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Adicionar GTA',
+      }),
+    );
+
+    expect(
+      screen.getByRole('alert'),
+    ).toHaveTextContent(
+      'Não foi possível verificar o estoque.',
+    );
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Finalizar compra',
+      }),
+    ).toBeDisabled();
+  });
+
+  it('should retry stock verification after an error', async () => {
+    const user = userEvent.setup();
+
+    const refetch = mockCartStock([], {
+      hasError: true,
+    });
+
+    renderCartPage();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Adicionar GTA',
+      }),
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Tentar novamente',
+      }),
+    );
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+  });

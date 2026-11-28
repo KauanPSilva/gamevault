@@ -6,6 +6,11 @@ import { createOrderSchema } from '../modules/orders/schemas/create-order.schema
 import { createPaymentSchema } from '../modules/payments/schemas/create-payment.schema.js';
 import { simulatePaymentSchema } from '../modules/payments/schemas/simulate-payment.schema.js';
 import { updateGatewayStatusSchema } from '../modules/admin/schemas/admin-gateway.schema.js';
+import {
+  createAdminGameSchema,
+  updateAdminGameSchema,
+  updateAdminGameStockSchema,
+} from '../modules/admin/schemas/admin-game.schema.js';
 
 function toInputSchema(schema: z.ZodType) {
   const { $schema, ...jsonSchema } = z.toJSONSchema(
@@ -62,6 +67,13 @@ const game = z.object({
   slug: z.string(),
   description: z.string(),
   price: money,
+  availableStock: z.number().int().nonnegative(),
+
+  stockStatus: z.enum([
+    'available',
+    'low',
+    'out',
+  ]),
   imageUrl: z.string(),
   bannerUrl: z.string().nullable(),
   accentColor: z.string(),
@@ -71,6 +83,35 @@ const game = z.object({
   releaseDate: dateTime.nullable(),
   createdAt: dateTime,
   category,
+});
+
+const adminGame = game.extend({
+  categoryId: uuid,
+
+  isActive: z.boolean(),
+
+  stock: z.number().int().nonnegative(),
+
+  reservedStock: z.number().int().nonnegative(),
+
+  updatedAt: dateTime,
+});
+
+const uploadedGameImage = z.object({
+  url: z.string(),
+
+  type: z.enum([
+    'cover',
+    'banner',
+  ]),
+
+  format: z.literal('webp'),
+
+  width: z.number().int().positive(),
+
+  height: z.number().int().positive(),
+
+  size: z.number().int().positive(),
 });
 
 const gateway = z.object({
@@ -225,6 +266,32 @@ export const openApiSchemas = {
     updateGatewayStatusSchema,
   ),
 
+  CreateAdminGameInput: toInputSchema(
+  createAdminGameSchema,
+),
+
+UpdateAdminGameInput: toInputSchema(
+  updateAdminGameSchema,
+),
+
+UpdateAdminGameStockInput: toInputSchema(
+  updateAdminGameStockSchema,
+),
+
+UploadGameImageInput: {
+  type: 'object',
+  required: ['image'],
+  additionalProperties: false,
+  properties: {
+    image: {
+      type: 'string',
+      format: 'binary',
+      description:
+        'Imagem JPEG, PNG ou WebP de até 5 MB.',
+    },
+  },
+},
+
   User: toInputSchema(user),
 
   Category: toInputSchema(category),
@@ -329,4 +396,28 @@ export const openApiSchemas = {
       gateway: adminGateway,
     }),
   ),
+  AdminGame: toInputSchema(adminGame),
+
+UploadedGameImage: toInputSchema(
+  uploadedGameImage,
+),
+
+AdminGamesResponse: toInputSchema(
+  z.object({
+    games: z.array(adminGame),
+    pagination,
+  }),
+),
+
+AdminGameResponse: toInputSchema(
+  z.object({
+    game: adminGame,
+  }),
+),
+
+UploadGameImageResponse: toInputSchema(
+  z.object({
+    image: uploadedGameImage,
+  }),
+),
 };

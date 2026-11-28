@@ -568,3 +568,154 @@ recursos transferidos durante a navegação.
   ser confirmada após a abertura do pull request.
 - A compatibilidade visual da política CSP deverá ser
   confirmada na validação final pelo navegador.
+
+  ---
+
+## Sprint 9 — Gerenciamento de catálogo e estoque
+
+### Ferramenta utilizada
+
+- ChatGPT (OpenAI).
+
+### Objetivos
+
+- Implementar gerenciamento administrativo de jogos.
+- Adicionar controle de estoque finito.
+- Garantir consistência entre estoque e pagamentos.
+- Permitir upload de capas e banners.
+- Ampliar a cobertura de testes automatizados.
+- Atualizar a documentação técnica.
+
+### Atividades auxiliadas por IA
+
+#### Backend
+
+- Modelagem de estoque e reservas utilizando Prisma.
+- Elaboração de migrations e restrições PostgreSQL.
+- Implementação de reservas transacionais de estoque.
+- Consumo e liberação de reservas conforme o pagamento.
+- Proteção contra condições de corrida e vendas acima
+  do estoque disponível.
+- Implementação de endpoints administrativos.
+- Validação de entradas utilizando Zod.
+- Implementação de exclusão lógica de jogos.
+- Implementação de upload utilizando Multer.
+- Validação e processamento de imagens utilizando Sharp.
+- Conversão de imagens para WebP.
+- Elaboração de testes unitários e de integração.
+
+#### Frontend
+
+- Desenvolvimento da interface administrativa de jogos.
+- Implementação de formulários de cadastro e edição.
+- Implementação de filtros, pesquisa e paginação.
+- Desenvolvimento de componentes de gerenciamento de estoque.
+- Implementação de upload e pré-visualização de imagens.
+- Desenvolvimento do seletor de cores de destaque.
+- Implementação de indicadores de disponibilidade.
+- Validação de estoque no carrinho.
+- Integração com TanStack Query.
+- Tratamento de erros e estados de carregamento.
+- Elaboração de testes de componentes, schemas e hooks.
+
+#### Infraestrutura
+
+- Configuração de volume Docker para imagens.
+- Atualização do Dockerfile do backend.
+- Configuração do Nginx para upload e entrega de imagens.
+- Atualização das regras de Content Security Policy.
+- Configuração de limites de tamanho de arquivos.
+
+#### Documentação
+
+- Atualização dos schemas OpenAPI.
+- Documentação de sete novas operações administrativas.
+- Atualização do README.md.
+- Atualização dos diagramas de arquitetura e pagamento.
+- Documentação das regras de estoque.
+- Identificação e documentação de limitações conhecidas.
+
+### Finalidade da utilização de IA
+
+A inteligência artificial foi utilizada como ferramenta
+de apoio ao planejamento, desenvolvimento, revisão,
+diagnóstico de problemas e elaboração de testes.
+
+Foram sugeridas alternativas arquiteturais, estruturas
+de código, estratégias de validação e mecanismos de
+proteção contra inconsistências de estoque.
+
+### Decisões técnicas
+
+- Utilização de estoque finito para licenças demonstrativas.
+- Reserva de estoque antes da comunicação com o gateway.
+- Consumo de reservas somente após aprovação.
+- Preservação de reservas em operações com resultado incerto.
+- Exclusão lógica para preservar o histórico de compras.
+- Separação entre edição de jogos e alteração de estoque.
+- Armazenamento local de imagens com persistência via Docker.
+- Conversão de imagens para WebP.
+- Reutilização dos schemas Zod na documentação OpenAPI.
+
+### Revisão e validação humana
+
+O desenvolvedor participou das decisões técnicas,
+implementou os códigos sugeridos, executou as migrations,
+revisou os comportamentos da aplicação e realizou
+validações manuais e automatizadas.
+
+Durante o desenvolvimento foram verificadas:
+
+- Aplicação das migrations PostgreSQL.
+- Restrições de integridade do estoque.
+- Reserva e liberação de unidades.
+- Concorrência pela última unidade disponível.
+- Idempotência das operações de pagamento.
+- Cadastro e edição de jogos.
+- Desativação e reativação de jogos.
+- Alteração de estoque.
+- Upload e processamento de imagens.
+- Restrições de acesso administrativo.
+- Exibição de disponibilidade no catálogo.
+- Bloqueio de produtos indisponíveis no carrinho.
+- Compilação TypeScript.
+- Execução das suítes automatizadas.
+- Carregamento e referências internas do documento OpenAPI.
+
+### Resultados registrados
+
+| Suíte | Arquivos | Testes aprovados |
+|---|---:|---:|
+| Backend | 24 | 444 |
+| Frontend | 33 | 479 |
+| Total | 57 | 923 |
+
+Em relação ao Sprint 8:
+
+- 172 novos testes automatizados.
+- 47 novos testes no backend.
+- 125 novos testes no frontend.
+- Sete novas operações documentadas na API.
+- 25 operações HTTP documentadas.
+- 39 schemas OpenAPI.
+- Nenhuma referência de schema ausente.
+
+Os resultados correspondem às execuções locais
+realizadas durante o desenvolvimento.
+
+### Limitações identificadas
+
+- Reservas não possuem expiração automática.
+- Pagamentos com resultado incerto podem manter
+  unidades reservadas.
+- Não existe reconciliação automática com o gateway.
+- Imagens enviadas e posteriormente não utilizadas
+  não possuem limpeza automática.
+- O armazenamento de imagens é destinado ao ambiente
+  demonstrativo local.
+- Os testes automatizados utilizam simulações das
+  chamadas externas ao gateway.
+
+Essas limitações foram mantidas explícitas para evitar
+apresentar a aplicação como uma solução financeira
+pronta para produção.

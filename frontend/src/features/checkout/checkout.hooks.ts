@@ -5,6 +5,7 @@ import {
 } from '@tanstack/react-query';
 
 import { checkoutService } from './checkout.service';
+import { catalogKeys } from '../catalog/catalog.hooks';
 
 import type {
   CreateOrderInput,
@@ -115,6 +116,12 @@ export function useCreatePayment() {
 
     retry: false,
 
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: catalogKeys.all,
+      });
+    },
+
     onSuccess: ({ payment }) => {
       queryClient.setQueryData(
         checkoutKeys.payment(payment.id),
@@ -149,6 +156,12 @@ export function useSimulatePayment() {
       ),
 
     retry: false,
+
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: catalogKeys.all,
+      });
+    },
 
     onSuccess: ({ payment }) => {
       queryClient.setQueryData(

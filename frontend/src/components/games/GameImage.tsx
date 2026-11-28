@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Gamepad2 } from 'lucide-react';
+import { resolveImageUrl } from '../../utils/image-url';
 
 interface GameImageProps {
   src?: string | null;
@@ -35,7 +36,7 @@ export function GameImage({
 
   return (
     <img
-      src={src}
+      src={resolveImageUrl(src)}
       alt={alt}
       loading={loading}
       className={className}

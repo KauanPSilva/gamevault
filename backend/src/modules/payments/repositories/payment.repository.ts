@@ -3,6 +3,7 @@ import { prisma } from '../../../config/database.js';
 import { Prisma } from '../../../generated/prisma/client.js';
 
 import { AppError } from '../../../errors/app.error.js';
+import { InventoryRepository } from '../../inventory/repositories/inventory.repository.js';
 
 import type { CreatePaymentInput } from '../schemas/create-payment.schema.js';
 
@@ -36,6 +37,10 @@ export type PaymentRecord =
   }>;
 
 export class PaymentRepository {
+    constructor(
+      private readonly inventoryRepository =
+        new InventoryRepository(),
+    ) {}
   async listActiveGateways() {
     return prisma.paymentGateway.findMany({
       where: {
@@ -246,10 +251,16 @@ export class PaymentRepository {
             select: paymentSelect,
           });
 
-        return {
-          payment,
-          created: true,
-        };
+        await this.inventoryRepository.reserve(
+            transaction,
+            payment.id,
+            order.items.map((item) => item.gameId),
+          );
+
+          return {
+            payment,
+            created: true,
+          }
       },
 
       {
@@ -283,24 +294,40 @@ export class PaymentRepository {
   }
 
   async markCreationFailed(
-    paymentId: string,
-    failureReason: string,
-  ) {
-    return prisma.payment.update({
-      where: {
-        id: paymentId,
-        status: 'PROCESSING',
-        externalId: null,
-      },
+      paymentId: string,
+      failureReason: string,
+    ) {
+      return prisma.$transaction(
+        async (transaction) => {
+          const payment = await transaction.payment.update({
+            where: {
+              id: paymentId,
+              status: 'PROCESSING',
+              externalId: null,
+            },
 
-      data: {
-        status: 'FAILED',
-        failureReason,
-      },
+            data: {
+              status: 'FAILED',
+              failureReason,
+            },
 
-      select: paymentSelect,
-    });
-  }
+            select: paymentSelect,
+          });
+
+          await this.inventoryRepository.release(
+            transaction,
+            paymentId,
+          );
+
+          return payment;
+        },
+
+        {
+          isolationLevel:
+            Prisma.TransactionIsolationLevel.Serializable,
+        },
+      );
+    }
 
   async markCreationUncertain(
     paymentId: string,
@@ -378,31 +405,59 @@ export class PaymentRepository {
                 'SIMULATION_NOT_AVAILABLE',
                 );
             }
+                const reservations =
+                await transaction.stockReservation.findMany({
+                    where: {
+                        paymentId,
+                        status: 'RESERVED',
+                    },
+
+                    select: {
+                        gameId: true,
+                    },
+                });
+
+            const reservedGameIds = new Set(
+                reservations.map(
+                    (reservation) => reservation.gameId,
+                ),
+            );
+
+            if (
+                reservations.length !== payment.order.items.length ||
+                payment.order.items.some(
+                    (item) => !reservedGameIds.has(item.gameId),
+                )
+            ) {
+                throw new AppError(
+                    'Invalid payment stock reservations',
+                    409,
+                    'INVALID_STOCK_RESERVATIONS',
+                );
+            }
 
             if (action === 'approve') {
-              const ownedGames =
-                  await transaction.libraryItem.count({
-                      where: {
-                          userId,
+                const ownedGames =
+                    await transaction.libraryItem.count({
+                        where: {
+                            userId,
 
-                          gameId: {
-                              in: payment.order.items.map(
-                                  (item) => item.gameId,
-                              ),
-                          },
-                      },
-                  });
+                            gameId: {
+                                in: payment.order.items.map(
+                                    (item) => item.gameId,
+                                ),
+                            },
+                        },
+                    });
 
-              if (ownedGames > 0) {
-                  throw new AppError(
-                      'One or more games are already owned',
-                      409,
-                      'GAME_ALREADY_OWNED',
-                  );
-              }
-          }
-
-
+                if (ownedGames > 0) {
+                    throw new AppError(
+                        'One or more games are already owned',
+                        409,
+                        'GAME_ALREADY_OWNED',
+                    );
+                }
+            }
             return transaction.payment.update({
                 where: {
                 id: paymentId,
@@ -483,6 +538,17 @@ export class PaymentRepository {
             }
 
             const approved = status === 'APPROVED';
+             if (approved) {
+                await this.inventoryRepository.consume(
+                    transaction,
+                    paymentId,
+                );
+            } else {
+                await this.inventoryRepository.release(
+                    transaction,
+                    paymentId,
+                );
+            }
 
             const updatedPayment =
                 await transaction.payment.update({
