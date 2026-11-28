@@ -1,0 +1,182 @@
+[
+  {
+    "game": "resident-evil-requiem",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/resident-evil-requiem/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/3764200/ed3b2cae7d15f598f41006f5f1e605ec5517b5e4/library_capsule_2x.jpg?t=1779840172",
+    "size": 150032
+  },
+  {
+    "game": "resident-evil-requiem",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/resident-evil-requiem/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3764200/08af4e9398b8e45152bfbedce3bc24d22e2c0990/ss_08af4e9398b8e45152bfbedce3bc24d22e2c0990.1920x1080.jpg?t=1779840172",
+    "size": 80992
+  },
+  {
+    "game": "crimson-desert",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/crimson-desert/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/3321460/85f762166594b84330761c11d3106182634c882c/library_capsule_2x.jpg?t=1795743151",
+    "size": 117362
+  },
+  {
+    "game": "crimson-desert",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/crimson-desert/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3321460/667d1763ae26137aafbc3140963621f530b43289/ss_667d1763ae26137aafbc3140963621f530b43289.1920x1080.jpg?t=1795743151",
+    "size": 288180
+  },
+  {
+    "game": "death-stranding-2",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/death-stranding-2/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/3280350/9b523fd411eeaefe80f238489745325a1cd2317f/library_capsule_2x.jpg?t=1774022345",
+    "size": 85620
+  },
+  {
+    "game": "death-stranding-2",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/death-stranding-2/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3280350/702c9ed8dc25f26be07539cd5cfb9f08046d210a/ss_702c9ed8dc25f26be07539cd5cfb9f08046d210a.1920x1080.jpg?t=1774022345",
+    "size": 179024
+  },
+  {
+    "game": "doom-the-dark-ages",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/doom-the-dark-ages/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/3017860/e670b2a17acb4bfd60dfb8fb6d4d8cb5b1d5c07c/library_600x900_2x.jpg?t=1793834110",
+    "size": 114504
+  },
+  {
+    "game": "doom-the-dark-ages",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/doom-the-dark-ages/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3017860/ss_ba66d42e3d1ea78e5b085682484210b390eb9ccc.1920x1080.jpg?t=1793834110",
+    "size": 246750
+  },
+  {
+    "game": "assassins-creed-shadows",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/assassins-creed-shadows/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/3159330/bdab6ed673aea5877d76e8c99c696ced92cf0d12/library_capsule_2x.jpg?t=1792778493",
+    "size": 88724
+  },
+  {
+    "game": "assassins-creed-shadows",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/assassins-creed-shadows/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3159330/7257f31bb96b01f5b596ae5e0fa714319e43d64a/ss_7257f31bb96b01f5b596ae5e0fa714319e43d64a.1920x1080.jpg?t=1792778493",
+    "size": 193386
+  },
+  {
+    "game": "monster-hunter-wilds",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/monster-hunter-wilds/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/2246340/e3fc16c6bc498891e952500eda05fe6462ceb9f0/library_600x900_2x.jpg?t=1787549555",
+    "size": 148080
+  },
+  {
+    "game": "monster-hunter-wilds",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/monster-hunter-wilds/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2246340/ss_31b5597fecf2d9a2904bc9bbf8011aacb18143db.1920x1080.jpg?t=1787549555",
+    "size": 399526
+  },
+  {
+    "game": "kingdom-come-deliverance-2",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/kingdom-come-deliverance-2/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1771300/library_600x900_2x.jpg?t=1777975568",
+    "size": 91158
+  },
+  {
+    "game": "kingdom-come-deliverance-2",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/kingdom-come-deliverance-2/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1771300/ss_935ddb59f90bc2c21c706132cb9b446fe7851c19.1920x1080.jpg?t=1777975568",
+    "size": 297520
+  },
+  {
+    "game": "elden-ring-nightreign",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/elden-ring-nightreign/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/2622380/d1ee7bc631966b1a99e232a9f84af736bb298395/library_600x900_2x.jpg?t=1791488960",
+    "size": 137148
+  },
+  {
+    "game": "elden-ring-nightreign",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/elden-ring-nightreign/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2622380/ss_0b9594934db8a1457c915e200f9d0d9b447a3df4.1920x1080.jpg?t=1791488960",
+    "size": 290324
+  },
+  {
+    "game": "hollow-knight-silksong",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/hollow-knight-silksong/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1030300/93637c34351160eaa7d7ff0cce69cb4312abb819/library_capsule_2x.jpg?t=1776125736",
+    "size": 75716
+  },
+  {
+    "game": "hollow-knight-silksong",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/hollow-knight-silksong/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1030300/26950369fe4b03c2268620eb9815c8a246aa0b06/ss_26950369fe4b03c2268620eb9815c8a246aa0b06.1920x1080.jpg?t=1776125736",
+    "size": 180574
+  },
+  {
+    "game": "hades-2",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/hades-2/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1145350/2ba105370a00877459144db0dd68af5f2d338429/library_capsule_2x.jpg?t=1779901265",
+    "size": 105602
+  },
+  {
+    "game": "hades-2",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/hades-2/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1145350/ss_ef0f63061d0a0a9a7e46f3b84f125d25330e8f19.1920x1080.jpg?t=1779901265",
+    "size": 277030
+  },
+  {
+    "game": "red-dead-redemption-2",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/red-dead-redemption-2/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1174180/library_600x900_2x.jpg?t=1759502961",
+    "size": 106088
+  },
+  {
+    "game": "red-dead-redemption-2",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/red-dead-redemption-2/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1174180/ss_66b553f4c209476d3e4ce25fa4714002cc914c4f.1920x1080.jpg?t=1759502961",
+    "size": 76852
+  },
+  {
+    "game": "forza-horizon-5",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/forza-horizon-5/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1551360/library_600x900_2x.jpg?t=1788546569",
+    "size": 100132
+  },
+  {
+    "game": "forza-horizon-5",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/forza-horizon-5/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1551360/ss_cf56e25a0290556ba83229eb0ab370d10be0407c.1920x1080.jpg?t=1788546569",
+    "size": 255880
+  },
+  {
+    "game": "assetto-corsa-evo",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/assetto-corsa-evo/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/3058630/library_600x900_2x.jpg?t=1793285754",
+    "size": 16834
+  },
+  {
+    "game": "assetto-corsa-evo",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/assetto-corsa-evo/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3058630/e3f48523f105a4cc79f5e2d7b5f2bf168fdddf2b/ss_e3f48523f105a4cc79f5e2d7b5f2bf168fdddf2b.1920x1080.jpg?t=1793285754",
+    "size": 101280
+  },
+  {
+    "game": "clair-obscur-expedition-33",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/clair-obscur-expedition-33/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/1903340/8b21381a43ac5a535a838f723815f8fe14ceaf7c/library_600x900_2x.jpg?t=1794930905",
+    "size": 93734
+  },
+  {
+    "game": "clair-obscur-expedition-33",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/clair-obscur-expedition-33/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1903340/ss_483a27df5072beb3a4650634a764bda750fbcb82.1920x1080.jpg?t=1794930905",
+    "size": 248716
+  },
+  {
+    "game": "silent-hill-f",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/silent-hill-f/cover.webp",
+    "source": "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/2947440/0712ff9970f602f1099816cf607ab659566befb0/library_600x900_2x.jpg?t=1770169624",
+    "size": 83678
+  },
+  {
+    "game": "silent-hill-f",
+    "file": "/home/dev/desafios/gamevault/frontend/public/images/games/silent-hill-f/banner.webp",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2947440/93e420a6665b42229735a3495b86bd35b7cb8c53/ss_93e420a6665b42229735a3495b86bd35b7cb8c53.1920x1080.jpg?t=1770169624",
+    "size": 41634
+  }
+]

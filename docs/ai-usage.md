@@ -719,3 +719,36 @@ realizadas durante o desenvolvimento.
 Essas limitações foram mantidas explícitas para evitar
 apresentar a aplicação como uma solução financeira
 pronta para produção.
+
+## Acabamento visual do catálogo
+
+### Ferramentas utilizadas
+
+- ChatGPT
+
+### Atividades auxiliadas por IA
+
+- Elaboração de um script temporário para obtenção
+  de imagens promocionais dos jogos.
+- Automatização da conversão e compressão de
+  imagens para o formato WebP utilizando Sharp.
+- Padronização das capas e banners do catálogo.
+- Orientação para copiar imagens enviadas pelo
+  painel administrativo para o catálogo padrão.
+
+### Revisão e validação humana
+
+- Execução local do script de processamento.
+- Conferência da quantidade de imagens geradas.
+- Verificação do tamanho total dos arquivos.
+- Inclusão manual das imagens de Ghost of Yōtei
+  pelo painel administrativo.
+
+### Decisões técnicas
+
+- Armazenar as imagens padrão junto ao frontend.
+- Evitar downloads externos durante a instalação.
+- Preservar o armazenamento persistente das imagens
+  enviadas pelo painel administrativo.
+- Remover o script temporário após sua utilização.
+- Não adicionar novas dependências ao projeto.

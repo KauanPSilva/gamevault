@@ -40,7 +40,7 @@ async function main(): Promise<void> {
         );
       }
 
-        await tx.game.upsert({
+      await tx.game.upsert({
         where: {
           slug: game.slug,
         },
@@ -53,8 +53,6 @@ async function main(): Promise<void> {
         },
       });
     }
-
-    console.log(`${games.length} games processed.`);
 
     console.log(`${games.length} games processed.`);
 
